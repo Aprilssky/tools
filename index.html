@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实用工具箱</title>
+<style>
+/* ============ CSS Variables ============ */
+:root {
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --surface2: #f7f8fa;
+  --text: #1a1a2e;
+  --text2: #555;
+  --border: #e0e0e0;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-light: #eef2ff;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --shadow: 0 2px 12px rgba(0,0,0,.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --header-bg: #ffffff;
+  --sidebar-bg: #ffffff;
+  --sidebar-active: #eef2ff;
+}
+[data-theme="dark"] {
+  --bg: #0f0f1a;
+  --surface: #1a1a2e;
+  --surface2: #222240;
+  --text: #e4e4ed;
+  --text2: #999;
+  --border: #2d2d4a;
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+  --primary-light: #1e1b4b;
+  --shadow: 0 2px 12px rgba(0,0,0,.3);
+  --header-bg: #1a1a2e;
+  --sidebar-bg: #1a1a2e;
+  --sidebar-active: #1e1b4b;
+}
+
+/* ============ Reset & Base ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  transition: background .3s, color .3s;
+  display: flex;
+}
+a { color: var(--primary); text-decoration: none; }
+
+/* ============ Scrollbar ============ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ============ Sidebar ============ */
+.sidebar {
+  width: 240px; min-height: 100vh; background: var(--sidebar-bg);
+  border-right: 1px solid var(--border); padding: 0;
+  display: flex; flex-direction: column; position: sticky; top: 0;
+  transition: background .3s; z-index: 100; flex-shrink: 0;
+}
+.sidebar-header {
+  padding: 20px 20px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-header h1 { font-size: 1.2rem; font-weight: 700; }
+.sidebar-header .logo { font-size: 1.5rem; }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; cursor: pointer; transition: all .15s;
+  border-left: 3px solid transparent; font-size: .92rem;
+  color: var(--text2);
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: var(--sidebar-active); color: var(--primary);
+  border-left-color: var(--primary); font-weight: 600;
+}
+.nav-item .icon { font-size: 1.1rem; width: 24px; text-align: center; flex-shrink: 0; }
+
+/* ============ Main ============ */
+.main {
+  flex: 1; min-height: 100vh; display: flex; flex-direction: column;
+}
+.header {
+  background: var(--header-bg); border-bottom: 1px solid var(--border);
+  padding: 14px 28px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0;
+  z-index: 50; transition: background .3s;
+}
+.header .breadcrumb { font-size: .9rem; color: var(--text2); }
+.header .breadcrumb span { color: var(--text); font-weight: 600; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.theme-btn {
+  background: none; border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 10px; cursor: pointer; font-size: 1rem;
+  color: var(--text2); transition: all .2s;
+}
+.theme-btn:hover { background: var(--surface2); color: var(--text); }
+.mobile-menu-btn { display: none; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text); }
+
+.content { flex: 1; padding: 28px; max-width: 960px; width: 100%; margin: 0 auto; }
+
+.tool-panel { display: none; }
+.tool-panel.active { display: block; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.tool-card {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--border); padding: 28px; margin-bottom: 20px;
+  transition: background .3s;
+}
+.tool-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+.tool-desc { font-size: .88rem; color: var(--text2); margin-bottom: 20px; }
+
+/* ============ Form Elements ============ */
+input, textarea, select {
+  font-family: inherit; font-size: .92rem; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text);
+  transition: border .2s; width: 100%;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+textarea { resize: vertical; min-height: 80px; }
+label { font-size: .88rem; font-weight: 500; display: block; margin-bottom: 6px; color: var(--text2); }
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.form-group { flex: 1; min-width: 140px; }
+.form-group.full { width: 100%; flex: 0 0 100%; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 20px; border: none; border-radius: var(--radius-sm);
+  font-size: .9rem; font-weight: 500; cursor: pointer;
+  transition: all .2s; white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-outline {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+}
+.btn-outline:hover { background: var(--surface2); border-color: var(--primary); color: var(--primary); }
+.btn-sm { padding: 6px 12px; font-size: .82rem; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+.output-box {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 16px;
+  font-family: "SF Mono", "JetBrains Mono", "Fira Code", monospace;
+  font-size: .88rem; word-break: break-all; line-height: 1.5;
+  min-height: 44px; position: relative;
+}
+.output-box .copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  padding: 4px 10px; font-size: .78rem; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text2); border-radius: 6px;
+  cursor: pointer; transition: all .15s;
+}
+.output-box .copy-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ============ General ============ */
+.result-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 20px;
+  font-size: .8rem; font-weight: 500;
+}
+.result-badge.success { background: #d1fae5; color: #065f46; }
+.result-badge.error { background: #fee2e2; color: #991b1b; }
+
+/* ============ Tax Calculator Specific ============ */
+.tax-result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+.tax-result-item {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 16px; text-align: center;
+}
+.tax-result-item .label { font-size: .8rem; color: var(--text2); margin-bottom: 4px; }
+.tax-result-item .value { font-size: 1.3rem; font-weight: 700; }
+.tax-result-item .value.positive { color: var(--danger); }
+.tax-result-item .value.negative { color: var(--success); }
+
+/* ============ Responsive ============ */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed; left: -260px; top: 0; height: 100vh;
+    transition: left .3s; z-index: 200; width: 220px;
+    box-shadow: 4px 0 20px rgba(0,0,0,.15);
+  }
+  .sidebar.open { left: 0; }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    z-index: 199; backdrop-filter: blur(2px);
+  }
+  .sidebar-overlay.show { display: block; }
+  .mobile-menu-btn { display: block; }
+  .content { padding: 16px; }
+  .tax-result-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .tax-result-grid { grid-template-columns: 1fr; }
+  .form-row { flex-direction: column; }
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: #1a1a2e; color: #fff; padding: 10px 24px;
+  border-radius: 10px; font-size: .88rem; z-index: 999;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ============ Sidebar ============ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="logo">🧰</span>
+    <h1>实用工具箱</h1>
+  </div>
+  <nav class="sidebar-nav" id="sidebarNav">
+    <div class="nav-item active" data-tool="random" onclick="switchTool('random')">
+      <span class="icon">🎲</span> 随机数生成
+    </div>
+    <div class="nav-item" data-tool="timestamp" onclick="switchTool('timestamp')">
+      <span class="icon">⏰</span> 时间戳
+    </div>
+    <div class="nav-item" data-tool="uuid" onclick="switchTool('uuid')">
+      <span class="icon">🔑</span> UUID 生成
+    </div>
+    <div class="nav-item" data-tool="tax" onclick="switchTool('tax')">
+      <span class="icon">💰</span> 个税计算器
+    </div>
+    <div class="nav-item" data-tool="password" onclick="switchTool('password')">
+      <span class="icon">🔐</span> 密码生成器
+    </div>
+    <div class="nav-item" data-tool="base64" onclick="switchTool('base64')">
+      <span class="icon">🔄</span> Base64
+    </div>
+    <div class="nav-item" data-tool="json" onclick="switchTool('json')">
+      <span class="icon">📋</span> JSON 格式化
+    </div>
+    <div class="nav-item" data-tool="counter" onclick="switchTool('counter')">
+      <span class="icon">✏️</span> 文字计数
+    </div>
+    <div class="nav-item" data-tool="color" onclick="switchTool('color')">
+      <span class="icon">🎨</span> 颜色转换
+    </div>
+    <div class="nav-item" data-tool="urlcodec" onclick="switchTool('urlcodec')">
+      <span class="icon">🔗</span> URL 编码
+    </div>
+  </nav>
+</aside>
+
+<!-- ============ Main ============ -->
+<div class="main">
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+      <div class="breadcrumb" id="breadcrumb">🧰 <span>随机数生成</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="theme-btn" onclick="toggleTheme()" title="切换主题" id="themeBtn">🌙</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ===== 1. 随机数生成 ===== -->
+    <div class="tool-panel active" id="panel-random">
+      <div class="tool-card">
+        <div class="tool-title">🎲 随机数生成</div>
+        <div class="tool-desc">生成指定范围内的随机整数或小数</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>最小值</label>
+            <input type="number" id="randMin" value="1">
+          </div>
+          <div class="form-group">
+            <label>最大值</label>
+            <input type="number" id="randMax" value="100">
+          </div>
+          <div class="form-group">
+            <label>生成数量</label>
+            <input type="number" id="randCount" value="1" min="1" max="1000">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="randDecimal" onchange="toggleDecimal()"> 允许小数
+            </label>
+          </div>
+          <div class="form-group" id="randDecGroup" style="display:none;flex:1;min-width:80px;">
+            <label>小数位数</label>
+            <input type="number" id="randDecimals" value="2" min="0" max="10">
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="randUnique" checked> 不重复
+            </label>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generateRandom()">生成</button>
+          <button class="btn btn-outline" onclick="clearOutput('randResult')">清空</button>
+        </div>
+        <div class="output-box" id="randResult"><span style="color:var(--text2)">点击"生成"获取随机数</span></div>
+      </div>
+    </div>
+
+    <!-- ===== 2. 时间戳 ===== -->
+    <div class="tool-panel" id="panel-timestamp">
+      <div class="tool-card">
+        <div class="tool-title">⏰ 时间戳转换</div>
+        <div class="tool-desc">Unix 时间戳与日期时间相互转换</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>时间戳（秒）</label>
+            <input type="number" id="tsInput" value="1748153600">
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="tsToDate()" style="width:100%">→ 转日期</button>
+          </div>
+        </div>
+        <div class="output-box" id="tsDateResult" style="margin-bottom:16px;"><span style="color:var(--text2)">等待转换</span></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>日期时间</label>
+            <input type="datetime-local" id="tsDateInput">
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="dateToTs()" style="width:100%">→ 转时间戳</button>
+          </div>
+        </div>
+        <div class="output-box" id="tsResult"><span style="color:var(--text2)">等待转换</span></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="setTimestampNow()">📌 当前时间戳</button>
+          <button class="btn btn-outline btn-sm" onclick="setTimestampNowMs()">📌 当前毫秒戳</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 3. UUID ===== -->
+    <div class="tool-panel" id="panel-uuid">
+      <div class="tool-card">
+        <div class="tool-title">🔑 UUID 生成</div>
+        <div class="tool-desc">生成 UUID v4（随机版）</div>
+        <div class="form-row">
+          <div class="form-group" style="flex:0 0 120px;">
+            <label>生成数量</label>
+            <input type="number" id="uuidCount" value="1" min="1" max="100">
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="uuidUppercase"> 大写
+            </label>
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label>&nbsp;</label>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="uuidNoDash"> 无连字符
+            </label>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generateUUID()">生成</button>
+          <button class="btn btn-outline" onclick="clearOutput('uuidResult')">清空</button>
+        </div>
+        <div class="output-box" id="uuidResult"><span style="color:var(--text2)">点击"生成"获取 UUID</span></div>
+      </div>
+    </div>
+
+    <!-- ===== 4. 个税计算器 ===== -->
+    <div class="tool-panel" id="panel-tax">
+      <div class="tool-card">
+        <div class="tool-title">💰 个税计算器</div>
+        <div class="tool-desc">2025 年新版个人所得税计算（综合所得）</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>月收入（元）</label>
+            <input type="number" id="taxIncome" value="15000" min="0">
+          </div>
+          <div class="form-group">
+            <label>五险一金（元/月）</label>
+            <input type="number" id="taxInsurance" value="2000" min="0">
+          </div>
+          <div class="form-group">
+            <label>专项附加扣除（元/月）</label>
+            <input type="number" id="taxDeduction" value="0" min="0">
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="calcTax()">计算</button>
+          <button class="btn btn-outline" onclick="calcTaxQuick('8000')">¥8,000</button>
+          <button class="btn btn-outline" onclick="calcTaxQuick('15000')">¥15,000</button>
+          <button class="btn btn-outline" onclick="calcTaxQuick('30000')">¥30,000</button>
+          <button class="btn btn-outline" onclick="calcTaxQuick('50000')">¥50,000</button>
+          <button class="btn btn-outline" onclick="calcTaxQuick('100000')">¥100,000</button>
+        </div>
+        <div id="taxResult">
+          <div class="tax-result-grid">
+            <div class="tax-result-item">
+              <div class="label">应纳税所得额（月）</div>
+              <div class="value" id="taxBaseDisplay">—</div>
+            </div>
+            <div class="tax-result-item">
+              <div class="label">应缴个税（月）</div>
+              <div class="value positive" id="taxMonthlyDisplay">—</div>
+            </div>
+            <div class="tax-result-item">
+              <div class="label">税后月收入</div>
+              <div class="value negative" id="taxAfterDisplay">—</div>
+            </div>
+            <div class="tax-result-item">
+              <div class="label">税率</div>
+              <div class="value" id="taxRateDisplay" style="color:var(--warning)">—</div>
+            </div>
+            <div class="tax-result-item">
+              <div class="label">速算扣除数</div>
+              <div class="value" id="taxQuickDeductDisplay" style="color:var(--text2)">—</div>
+            </div>
+            <div class="tax-result-item">
+              <div class="label">年缴个税</div>
+              <div class="value positive" id="taxYearlyDisplay">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 5. 密码生成器 ===== -->
+    <div class="tool-panel" id="panel-password">
+      <div class="tool-card">
+        <div class="tool-title">🔐 密码生成器</div>
+        <div class="tool-desc">生成高强度随机密码</div>
+        <div class="form-row">
+          <div class="form-group" style="flex:0 0 100px;">
+            <label>长度</label>
+            <input type="number" id="pwLength" value="16" min="4" max="128">
+          </div>
+          <div class="form-group" style="flex:0 0 100px;">
+            <label>生成数量</label>
+            <input type="number" id="pwCount" value="1" min="1" max="50">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="pwUpper" checked> 大写字母
+            </label>
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="pwLower" checked> 小写字母
+            </label>
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="pwDigits" checked> 数字
+            </label>
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="pwSymbols" checked> 符号
+            </label>
+          </div>
+          <div class="form-group" style="flex:0 0 auto;min-width:auto;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer;">
+              <input type="checkbox" id="pwAmbiguous"> 排除易混淆字符
+            </label>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generatePassword()">生成</button>
+          <button class="btn btn-outline" onclick="clearOutput('pwResult')">清空</button>
+        </div>
+        <div class="output-box" id="pwResult"><span style="color:var(--text2)">点击"生成"获取密码</span></div>
+        <div style="margin-top:8px;font-size:.8rem;color:var(--text2);">
+          <span id="pwStrength"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 6. Base64 ===== -->
+    <div class="tool-panel" id="panel-base64">
+      <div class="tool-card">
+        <div class="tool-title">🔄 Base64 编码 / 解码</div>
+        <div class="tool-desc">Base64 编码与解码，支持中文</div>
+        <div class="form-group full">
+          <label>输入文本</label>
+          <textarea id="b64Input" rows="4" placeholder="输入要编码或解码的文本…"></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="b64Encode()">编码 →</button>
+          <button class="btn btn-outline" onclick="b64Decode()">解码 →</button>
+          <button class="btn btn-outline btn-sm" onclick="clearTextarea('b64Input')">清空输入</button>
+        </div>
+        <div class="form-group full">
+          <label>结果</label>
+          <div class="output-box" id="b64Result"><span style="color:var(--text2)">等待操作</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 7. JSON ===== -->
+    <div class="tool-panel" id="panel-json">
+      <div class="tool-card">
+        <div class="tool-title">📋 JSON 格式化 / 压缩</div>
+        <div class="tool-desc">美化、验证、压缩 JSON 数据</div>
+        <div class="form-group full">
+          <label>输入 JSON</label>
+          <textarea id="jsonInput" rows="6" placeholder='{"name":"test","data":[1,2,3]}'></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="jsonFormat()">✨ 格式化</button>
+          <button class="btn btn-outline" onclick="jsonCompress()">📦 压缩</button>
+          <button class="btn btn-outline" onclick="jsonValidate()">✅ 验证</button>
+          <button class="btn btn-outline btn-sm" onclick="clearTextarea('jsonInput')">清空</button>
+        </div>
+        <div class="form-group full">
+          <label>结果</label>
+          <div class="output-box" id="jsonResult" style="max-height:400px;overflow:auto;">
+            <span style="color:var(--text2)">等待操作</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 8. 文字计数 ===== -->
+    <div class="tool-panel" id="panel-counter">
+      <div class="tool-card">
+        <div class="tool-title">✏️ 文字计数</div>
+        <div class="tool-desc">统计字符、字数、行数、段落数</div>
+        <div class="form-group full">
+          <textarea id="counterInput" rows="8" placeholder="在此输入文本…" oninput="countText()" style="font-size:1rem;"></textarea>
+        </div>
+        <div class="tax-result-grid" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+          <div class="tax-result-item"><div class="label">字符数（含空格）</div><div class="value" id="cntChars">0</div></div>
+          <div class="tax-result-item"><div class="label">字符数（不含空格）</div><div class="value" id="cntCharsNoSpace">0</div></div>
+          <div class="tax-result-item"><div class="label">中文字数</div><div class="value" id="cntChinese">0</div></div>
+          <div class="tax-result-item"><div class="label">单词数</div><div class="value" id="cntWords">0</div></div>
+          <div class="tax-result-item"><div class="label">行数</div><div class="value" id="cntLines">0</div></div>
+          <div class="tax-result-item"><div class="label">段落数</div><div class="value" id="cntParas">0</div></div>
+          <div class="tax-result-item"><div class="label">数字</div><div class="value" id="cntDigits">0</div></div>
+          <div class="tax-result-item"><div class="label">英文字母</div><div class="value" id="cntLetters">0</div></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="clearTextarea('counterInput');countText();">清空</button>
+          <button class="btn btn-outline btn-sm" onclick="pasteSample()">📝 粘贴示例</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 9. 颜色转换 ===== -->
+    <div class="tool-panel" id="panel-color">
+      <div class="tool-card">
+        <div class="tool-title">🎨 颜色格式转换</div>
+        <div class="tool-desc">HEX / RGB / HSL 互相转换，颜色预览</div>
+        <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+          <div style="flex:1;min-width:200px;">
+            <div class="form-group full">
+              <label>颜色值</label>
+              <input type="text" id="colorInput" value="#4f46e5" placeholder="#ff0000 或 rgb(255,0,0)" oninput="convertColorAuto()">
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-outline btn-sm" onclick="setColorSample('#ff6b6b')">🔴</button>
+              <button class="btn btn-outline btn-sm" onclick="setColorSample('#51cf66')">🟢</button>
+              <button class="btn btn-outline btn-sm" onclick="setColorSample('#339af0')">🔵</button>
+              <button class="btn btn-outline btn-sm" onclick="setColorSample('#fcc419')">🟡</button>
+              <button class="btn btn-outline btn-sm" onclick="setColorSample('#cc5de8')">🟣</button>
+              <button class="btn btn-outline btn-sm" onclick="randomColor()">🎲 随机</button>
+            </div>
+          </div>
+          <div style="width:120px;height:120px;border-radius:12px;border:2px solid var(--border);flex-shrink:0;cursor:pointer;" id="colorPreview" onclick="copyText('colorHex')" title="点击复制 HEX"></div>
+        </div>
+        <div class="tax-result-grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px;">
+          <div class="tax-result-item">
+            <div class="label">HEX</div>
+            <div class="value" id="colorHex" style="font-size:1rem;cursor:pointer;" onclick="copyText('colorHex')">#4f46e5</div>
+          </div>
+          <div class="tax-result-item">
+            <div class="label">RGB</div>
+            <div class="value" id="colorRgb" style="font-size:1rem;cursor:pointer;" onclick="copyText('colorRgb')">rgb(79,70,229)</div>
+          </div>
+          <div class="tax-result-item">
+            <div class="label">HSL</div>
+            <div class="value" id="colorHsl" style="font-size:1rem;cursor:pointer;" onclick="copyText('colorHsl')">hsl(244,74%,59%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 10. URL 编码 ===== -->
+    <div class="tool-panel" id="panel-urlcodec">
+      <div class="tool-card">
+        <div class="tool-title">🔗 URL 编码 / 解码</div>
+        <div class="tool-desc">URL 和 URI 组件的编码与解码</div>
+        <div class="form-group full">
+          <label>输入文本</label>
+          <textarea id="urlInput" rows="4" placeholder="输入要编码或解码的文本…"></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="urlEncode()">编码 →</button>
+          <button class="btn btn-outline" onclick="urlDecode()">解码 →</button>
+          <button class="btn btn-outline btn-sm" onclick="clearTextarea('urlInput')">清空输入</button>
+          <button class="btn btn-outline btn-sm" onclick="setUrlSample()">📌 示例</button>
+        </div>
+        <div class="form-group full">
+          <label>结果（完整编码）</label>
+          <div class="output-box" id="urlResult"><span style="color:var(--text2)">等待操作</span></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px;">
+          <label>结果（组件编码）</label>
+          <div class="output-box" id="urlResultComponent"><span style="color:var(--text2)">等待操作</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Theme ============ */
+(function() {
+  const t = localStorage.getItem('theme');
+  if (t === 'dark') document.documentElement.setAttribute('data-theme','dark');
+})();
+
+function toggleTheme() {
+  const d = document.documentElement;
+  const isDark = d.getAttribute('data-theme') === 'dark';
+  d.setAttribute('data-theme', isDark ? '' : 'dark');
+  localStorage.setItem('theme', isDark ? '' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+}
+
+/* ============ Sidebar ============ */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+document.getElementById('sidebarOverlay').onclick = toggleSidebar;
+
+function switchTool(id) {
+  document.querySelectorAll('.tool-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelector(`[data-tool="${id}"]`).classList.add('active');
+  const names = {
+    random:'🎲 随机数生成', timestamp:'⏰ 时间戳', uuid:'🔑 UUID',
+    tax:'💰 个税计算器', password:'🔐 密码生成器', base64:'🔄 Base64',
+    json:'📋 JSON 格式化', counter:'✏️ 文字计数', color:'🎨 颜色转换',
+    urlcodec:'🔗 URL 编码'
+  };
+  document.querySelector('#breadcrumb span').textContent = names[id] || id;
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+/* ============ Toast ============ */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function copyText(elId) {
+  const el = document.getElementById(elId);
+  const txt = el.textContent || el.innerText;
+  navigator.clipboard.writeText(txt).then(() => showToast('已复制')).catch(() => {});
+}
+
+function clearOutput(id) {
+  document.getElementById(id).innerHTML = '<span style="color:var(--text2)">已清空</span>';
+}
+function clearTextarea(id) {
+  document.getElementById(id).value = '';
+}
+
+/* ============ 1. Random ============ */
+function toggleDecimal() {
+  document.getElementById('randDecGroup').style.display =
+    document.getElementById('randDecimal').checked ? 'block' : 'none';
+}
+
+function generateRandom() {
+  const min = parseFloat(document.getElementById('randMin').value) || 0;
+  const max = parseFloat(document.getElementById('randMax').value) || 100;
+  const count = parseInt(document.getElementById('randCount').value) || 1;
+  const decimal = document.getElementById('randDecimal').checked;
+  const decimals = parseInt(document.getElementById('randDecimals').value) || 2;
+  const unique = document.getElementById('randUnique').checked;
+
+  if (min >= max) { showToast('最大值必须大于最小值'); return; }
+  if (count > (max - min + 1) && unique && !decimal) {
+    showToast('范围内整数不足，请增大范围或取消"不重复"'); return;
+  }
+
+  const results = [];
+  let attempts = 0;
+  while (results.length < count && attempts < 10000) {
+    attempts++;
+    let v;
+    if (decimal) {
+      v = min + Math.random() * (max - min);
+      v = parseFloat(v.toFixed(decimals));
+    } else {
+      v = Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    if (unique && results.includes(v)) continue;
+    results.push(v);
+  }
+
+  const el = document.getElementById('randResult');
+  el.innerHTML = results.map((v, i) =>
+    `<span style="display:inline-block;background:var(--primary-light);color:var(--primary);padding:2px 10px;border-radius:6px;margin:3px;font-size:1rem;">${v}</span>`
+  ).join('');
+  if (unique && results.length < count) {
+    el.innerHTML += '<br><span style="color:var(--warning);font-size:.85rem;">⚠ 不重复模式下部分数字无法生成</span>';
+  }
+}
+
+/* ============ 2. Timestamp ============ */
+function tsToDate() {
+  const ts = parseInt(document.getElementById('tsInput').value);
+  if (isNaN(ts)) { showToast('请输入有效时间戳'); return; }
+  const d = new Date(ts * 1000);
+  const fmt = d.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+  const iso = d.toISOString().replace('T',' ').slice(0,19);
+  const el = document.getElementById('tsDateResult');
+  el.innerHTML = `<strong>北京时间：</strong>${fmt}<br><strong>UTC：</strong>${iso}`;
+}
+
+function dateToTs() {
+  const val = document.getElementById('tsDateInput').value;
+  if (!val) { showToast('请选择日期时间'); return; }
+  const d = new Date(val + ':00+08:00');
+  const ts = Math.floor(d.getTime() / 1000);
+  document.getElementById('tsResult').innerHTML =
+    `<strong>时间戳（秒）：</strong>${ts}<br><strong>时间戳（毫秒）：</strong>${d.getTime()}`;
+}
+
+function setTimestampNow() {
+  document.getElementById('tsInput').value = Math.floor(Date.now() / 1000);
+  tsToDate();
+}
+function setTimestampNowMs() {
+  document.getElementById('tsInput').value = Date.now();
+  document.getElementById('tsDateResult').innerHTML = '💡 已输入毫秒级时间戳';
+}
+
+/* ============ 3. UUID ============ */
+function generateUUID() {
+  const count = parseInt(document.getElementById('uuidCount').value) || 1;
+  const upper = document.getElementById('uuidUppercase').checked;
+  const noDash = document.getElementById('uuidNoDash').checked;
+
+  const uuids = [];
+  for (let i = 0; i < count; i++) {
+    let u = crypto.randomUUID();
+    if (noDash) u = u.replace(/-/g, '');
+    if (upper) u = u.toUpperCase();
+    uuids.push(u);
+  }
+  document.getElementById('uuidResult').innerHTML = uuids.map(u =>
+    `<div style="padding:4px 0;font-family:monospace;">${u}</div>`
+  ).join('');
+}
+
+/* ============ 4. Tax ============ */
+function calcTaxQuick(income) {
+  document.getElementById('taxIncome').value = income;
+  calcTax();
+}
+
+function calcTax() {
+  const income = parseFloat(document.getElementById('taxIncome').value) || 0;
+  const insurance = parseFloat(document.getElementById('taxInsurance').value) || 0;
+  const deduction = parseFloat(document.getElementById('taxDeduction').value) || 0;
+
+  const threshold = 5000;
+  const taxable = Math.max(0, income - threshold - insurance - deduction);
+
+  // Annual tax brackets (2025) — monthly equivalent
+  let rate = 0, quickDeduct = 0;
+  if (taxable <= 0) { rate = 0; quickDeduct = 0; }
+  else if (taxable <= 3000) { rate = 0.03; quickDeduct = 0; }
+  else if (taxable <= 12000) { rate = 0.10; quickDeduct = 210; }
+  else if (taxable <= 25000) { rate = 0.20; quickDeduct = 1410; }
+  else if (taxable <= 35000) { rate = 0.25; quickDeduct = 2660; }
+  else if (taxable <= 55000) { rate = 0.30; quickDeduct = 4410; }
+  else if (taxable <= 80000) { rate = 0.35; quickDeduct = 7160; }
+  else { rate = 0.45; quickDeduct = 15160; }
+
+  const monthlyTax = taxable * rate - quickDeduct;
+  const afterTax = income - insurance - monthlyTax;
+  const yearlyTax = monthlyTax * 12;
+
+  document.getElementById('taxBaseDisplay').textContent = '¥' + taxable.toFixed(2);
+  document.getElementById('taxMonthlyDisplay').textContent = '¥' + Math.max(0, monthlyTax).toFixed(2);
+  document.getElementById('taxAfterDisplay').textContent = '¥' + Math.max(0, afterTax).toFixed(2);
+  document.getElementById('taxRateDisplay').textContent = (rate * 100).toFixed(0) + '%';
+  document.getElementById('taxQuickDeductDisplay').textContent = '¥' + quickDeduct;
+  document.getElementById('taxYearlyDisplay').textContent = '¥' + Math.max(0, yearlyTax).toFixed(2);
+}
+
+/* ============ 5. Password ============ */
+function generatePassword() {
+  const len = parseInt(document.getElementById('pwLength').value) || 16;
+  const count = parseInt(document.getElementById('pwCount').value) || 1;
+  const useUpper = document.getElementById('pwUpper').checked;
+  const useLower = document.getElementById('pwLower').checked;
+  const useDigits = document.getElementById('pwDigits').checked;
+  const useSymbols = document.getElementById('pwSymbols').checked;
+  const noAmbiguous = document.getElementById('pwAmbiguous').checked;
+
+  let chars = '';
+  if (useUpper) chars += noAmbiguous ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if (useLower) chars += noAmbiguous ? 'abcdefghjkmnpqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz';
+  if (useDigits) chars += noAmbiguous ? '23456789' : '0123456789';
+  if (useSymbols) chars += noAmbiguous ? '!@#$%^&*()_+-=[]{}|;:,.<>?' : '!@#$%^&*()_+-=[]{}|;:,.<>?/~`"\'';
+
+  if (!chars) { showToast('请至少选择一种字符类型'); return; }
+
+  const results = [];
+  for (let n = 0; n < count; n++) {
+    let pw = '';
+    for (let i = 0; i < len; i++) {
+      pw += chars[Math.floor(Math.random() * chars.length)];
+    }
+    results.push(pw);
+  }
+
+  document.getElementById('pwResult').innerHTML = results.map((p, i) =>
+    `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;">
+      <span style="font-family:monospace;font-size:1rem;letter-spacing:1px;">${p}</span>
+      <span onclick="navigator.clipboard.writeText(${JSON.stringify(p)}).then(()=>showToast('已复制'))" style="cursor:pointer;font-size:.8rem;color:var(--primary);">📋</span>
+    </div>`
+  ).join('');
+
+  // Strength estimate
+  let entropy = 0;
+  if (useUpper) entropy += Math.log2(noAmbiguous ? 24 : 26);
+  if (useLower) entropy += Math.log2(noAmbiguous ? 24 : 26);
+  if (useDigits) entropy += Math.log2(noAmbiguous ? 8 : 10);
+  if (useSymbols) entropy += Math.log2(noAmbiguous ? 28 : 32);
+  const totalEntropy = entropy * len;
+  let label = '弱', color = '#ef4444';
+  if (totalEntropy >= 120) { label = '非常强 💪'; color = '#10b981'; }
+  else if (totalEntropy >= 80) { label = '强 ✅'; color = '#22c55e'; }
+  else if (totalEntropy >= 60) { label = '中等 ⚠️'; color = '#f59e0b'; }
+
+  document.getElementById('pwStrength').innerHTML =
+    `密码强度：<span style="color:${color};font-weight:600;">${label}</span>（熵值 ≈ ${totalEntropy.toFixed(0)} bits，长度 ${len} 位）`;
+}
+
+/* ============ 6. Base64 ============ */
+function b64Encode() {
+  const input = document.getElementById('b64Input').value;
+  if (!input) { showToast('请输入文本'); return; }
+  try {
+    const encoded = btoa(unescape(encodeURIComponent(input)));
+    document.getElementById('b64Result').innerHTML = `<div style="overflow-wrap:break-word;">${encoded}</div>`;
+  } catch(e) {
+    document.getElementById('b64Result').innerHTML = `<span style="color:var(--danger)">编码失败：${e.message}</span>`;
+  }
+}
+
+function b64Decode() {
+  const input = document.getElementById('b64Input').value;
+  if (!input) { showToast('请输入文本'); return; }
+  try {
+    const decoded = decodeURIComponent(escape(atob(input)));
+    document.getElementById('b64Result').innerHTML = `<div style="overflow-wrap:break-word;">${decoded}</div>`;
+  } catch(e) {
+    document.getElementById('b64Result').innerHTML = `<span style="color:var(--danger)">解码失败：输入不是有效的 Base64</span>`;
+  }
+}
+
+/* ============ 7. JSON ============ */
+function jsonFormat() {
+  const input = document.getElementById('jsonInput').value.trim();
+  if (!input) { showToast('请输入 JSON'); return; }
+  try {
+    const parsed = JSON.parse(input);
+    const formatted = JSON.stringify(parsed, null, 2);
+    document.getElementById('jsonResult').innerHTML =
+      `<pre style="margin:0;white-space:pre-wrap;font-family:monospace;font-size:.85rem;">${escapeHtml(formatted)}</pre>`;
+  } catch(e) {
+    document.getElementById('jsonResult').innerHTML =
+      `<span style="color:var(--danger)">❌ JSON 解析失败：${escapeHtml(e.message)}</span>`;
+  }
+}
+
+function jsonCompress() {
+  const input = document.getElementById('jsonInput').value.trim();
+  if (!input) { showToast('请输入 JSON'); return; }
+  try {
+    const parsed = JSON.parse(input);
+    document.getElementById('jsonResult').innerHTML = `<div>${JSON.stringify(parsed)}</div>`;
+  } catch(e) {
+    document.getElementById('jsonResult').innerHTML =
+      `<span style="color:var(--danger)">❌ JSON 无效：${escapeHtml(e.message)}</span>`;
+  }
+}
+
+function jsonValidate() {
+  const input = document.getElementById('jsonInput').value.trim();
+  if (!input) { showToast('请输入 JSON'); return; }
+  try {
+    JSON.parse(input);
+    showToast('✅ JSON 格式正确');
+    document.getElementById('jsonResult').innerHTML = '<span style="color:var(--success)">✅ JSON 格式验证通过</span>';
+  } catch(e) {
+    document.getElementById('jsonResult').innerHTML =
+      `<span style="color:var(--danger)">❌ ${escapeHtml(e.message)}</span>`;
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ============ 8. Counter ============ */
+function countText() {
+  const t = document.getElementById('counterInput').value;
+  document.getElementById('cntChars').textContent = t.length;
+  document.getElementById('cntCharsNoSpace').textContent = t.replace(/\s/g, '').length;
+  document.getElementById('cntChinese').textContent = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+  document.getElementById('cntWords').textContent = t.trim() ? t.trim().split(/\s+/).length : 0;
+  document.getElementById('cntLines').textContent = t ? t.split('\n').length : 0;
+  document.getElementById('cntParas').textContent = t.trim() ? t.split(/\n\s*\n/).filter(p => p.trim()).length : 0;
+  document.getElementById('cntDigits').textContent = (t.match(/[0-9]/g) || []).length;
+  document.getElementById('cntLetters').textContent = (t.match(/[a-zA-Z]/g) || []).length;
+}
+
+function pasteSample() {
+  document.getElementById('counterInput').value =
+    `Hello World! 你好，世界！\n\n这是一段示例文本。\nIt contains 123 个数字和 English words.\n\n第三段落。`;
+  countText();
+}
+
+/* ============ 9. Color ============ */
+function parseColor(str) {
+  str = str.trim().toLowerCase();
+  // HEX
+  let m = str.match(/^#?([0-9a-f]{3,8})$/);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    if (h.length === 6) {
+      const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+      if (!isNaN(r)) return { r, g, b };
+    }
+    if (h.length === 8) {
+      const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+      if (!isNaN(r)) return { r, g, b };
+    }
+  }
+  // rgb / rgba
+  m = str.match(/rgba?\((\d+)\s*,?\s*(\d+)\s*,?\s*(\d+)/);
+  if (m) {
+    const r = parseInt(m[1]), g = parseInt(m[2]), b = parseInt(m[3]);
+    if (!isNaN(r)) return { r, g, b };
+  }
+  // hsl
+  m = str.match(/hsla?\((\d+)\s*,?\s*(\d+)%\s*,?\s*(\d+)%/);
+  if (m) {
+    const h = parseInt(m[1]) / 360, s = parseInt(m[2]) / 100, l = parseInt(m[3]) / 100;
+    const hue2rgb = (p,q,t) => {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q-p)*6*t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q-p)*(2/3-t)*6;
+      return p;
+    };
+    const q = l < 0.5 ? l*(1+s) : l+s-l*s;
+    const p = 2*l - q;
+    return {
+      r: Math.round(hue2rgb(p,q,h+1/3)*255),
+      g: Math.round(hue2rgb(p,q,h)*255),
+      b: Math.round(hue2rgb(p,q,h-1/3)*255)
+    };
+  }
+  return null;
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h = 0, s = 0, l = (max+min)/2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+    if (max === r) h = ((g-b)/d + (g<b?6:0)) / 6;
+    else if (max === g) h = ((b-r)/d + 2) / 6;
+    else h = ((r-g)/d + 4) / 6;
+  }
+  return { h: Math.round(h*360), s: Math.round(s*100), l: Math.round(l*100) };
+}
+
+function convertColorAuto() {
+  const input = document.getElementById('colorInput').value.trim();
+  const parsed = parseColor(input);
+  if (!parsed) {
+    document.getElementById('colorHex').textContent = '无效';
+    document.getElementById('colorRgb').textContent = '无效';
+    document.getElementById('colorHsl').textContent = '无效';
+    document.getElementById('colorPreview').style.background = 'transparent';
+    return;
+  }
+  const { r, g, b } = parsed;
+  const hex = '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0').toUpperCase()).join('');
+  const hsl = rgbToHsl(r,g,b);
+  document.getElementById('colorHex').textContent = hex;
+  document.getElementById('colorRgb').textContent = `rgb(${r},${g},${b})`;
+  document.getElementById('colorHsl').textContent = `hsl(${hsl.h},${hsl.s}%,${hsl.l}%)`;
+  document.getElementById('colorPreview').style.background = hex;
+}
+
+function setColorSample(c) {
+  document.getElementById('colorInput').value = c;
+  convertColorAuto();
+}
+
+function randomColor() {
+  const r = Math.floor(Math.random()*256), g = Math.floor(Math.random()*256), b = Math.floor(Math.random()*256);
+  document.getElementById('colorInput').value = `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+  convertColorAuto();
+}
+
+/* ============ 10. URL Codec ============ */
+function urlEncode() {
+  const input = document.getElementById('urlInput').value;
+  if (!input) { showToast('请输入文本'); return; }
+  document.getElementById('urlResult').innerHTML = `<div style="overflow-wrap:break-word;">${encodeURI(input)}</div>`;
+  document.getElementById('urlResultComponent').innerHTML = `<div style="overflow-wrap:break-word;">${encodeURIComponent(input)}</div>`;
+}
+
+function urlDecode() {
+  const input = document.getElementById('urlInput').value;
+  if (!input) { showToast('请输入文本'); return; }
+  try {
+    document.getElementById('urlResult').innerHTML = `<div style="overflow-wrap:break-word;">${decodeURI(input)}</div>`;
+    document.getElementById('urlResultComponent').innerHTML = `<div style="overflow-wrap:break-word;">${decodeURIComponent(input)}</div>`;
+  } catch(e) {
+    document.getElementById('urlResult').innerHTML = `<span style="color:var(--danger)">解码失败：${escapeHtml(e.message)}</span>`;
+    document.getElementById('urlResultComponent').innerHTML = '';
+  }
+}
+
+function setUrlSample() {
+  document.getElementById('urlInput').value = '你好 world! 参数=值&查询=测试+100%';
+  urlEncode();
+}
+
+/* ============ Init ============ */
+// Set current datetime-local default
+const now = new Date();
+const offset = now.getTimezoneOffset() * 60000;
+const localISOTime = (new Date(Date.now() - offset)).toISOString().slice(0,16);
+document.getElementById('tsDateInput').value = localISOTime;
+// Init random
+generateRandom();
+// Init counter
+countText();
+// Init color
+convertColorAuto();
+// Init theme button text
+if (document.documentElement.getAttribute('data-theme') === 'dark') {
+  document.getElementById('themeBtn').textContent = '☀️';
+}
+</script>
+</body>
+</html>
