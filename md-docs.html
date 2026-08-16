@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MD Docs — A rich markdown editor with media support, running entirely in your browser.">
+  <title>MD Docs</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+  <style>
+/* ══════════════════════════════════════════════
+   MD Docs — Minimal Markdown Editor Styles
+   ══════════════════════════════════════════════ */
+
+:root {
+  --bg: #fafbfc;
+  --bg-secondary: #f0f2f5;
+  --bg-tertiary: #e4e7eb;
+  --surface: #ffffff;
+  --surface-hover: #f5f6f8;
+  --border: #d1d5db;
+  --border-light: #e5e7eb;
+  --text: #1a1a2e;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --primary: #4a90d9;
+  --primary-hover: #357abd;
+  --primary-light: #e8f0fe;
+  --danger: #e74c3c;
+  --danger-hover: #c0392b;
+  --success: #27ae60;
+  --warning: #f39c12;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+  --radius: 8px;
+  --radius-sm: 4px;
+  --sidebar-w: 260px;
+  --header-h: 48px;
+  --toolbar-h: 44px;
+  --status-h: 32px;
+  --transition: 0.2s ease;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+/* ─── Dark Theme ───────────────────────────── */
+
+[data-theme="dark"] {
+  --bg: #1a1b2e;
+  --bg-secondary: #22233a;
+  --bg-tertiary: #2a2b45;
+  --surface: #262740;
+  --surface-hover: #2e2f4a;
+  --border: #3a3b55;
+  --border-light: #32334d;
+  --text: #e4e4ed;
+  --text-secondary: #9d9db5;
+  --text-muted: #6b6b85;
+  --primary: #5b9cf5;
+  --primary-hover: #4a8be4;
+  --primary-light: #2a2f4a;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+/* ─── Reset & Base ─────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+input, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.hidden { display: none !important; }
+
+/* ─── App Layout ────────────────────────────── */
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ─── Header ────────────────────────────────── */
+
+#app-header {
+  display: flex;
+  align-items: center;
+  height: var(--header-h);
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+#app-header h1 {
+  font-size: 16px;
+  font-weight: 700;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+  font-size: 16px;
+}
+
+.header-btn:hover {
+  background: var(--surface-hover);
+}
+
+#sidebar-toggle { font-size: 18px; }
+
+/* ─── Content ───────────────────────────────── */
+
+#app-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ─── Sidebar ───────────────────────────────── */
+
+#sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transition: margin-left var(--transition), opacity var(--transition);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#sidebar.collapsed {
+  margin-left: calc(-1 * var(--sidebar-w));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-header {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#new-doc, #delete-doc {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background var(--transition);
+}
+
+#new-doc {
+  background: var(--primary);
+  color: white;
+}
+
+#new-doc:hover { background: var(--primary-hover); }
+
+#delete-doc {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  flex: 0 0 auto;
+  padding: 6px 10px;
+}
+
+#delete-doc:hover { background: var(--danger); color: white; }
+
+#search-docs {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: var(--surface);
+  outline: none;
+  transition: border-color var(--transition);
+  width: 100%;
+}
+
+#search-docs:focus { border-color: var(--primary); }
+
+/* ─── Document List ─────────────────────────── */
+
+#doc-list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  padding: 4px 0;
+}
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background var(--transition);
+  gap: 6px;
+  border-left: 3px solid transparent;
+}
+
+.doc-item:hover { background: var(--surface-hover); }
+
+.doc-item.active {
+  background: var(--primary-light);
+  border-left-color: var(--primary);
+}
+
+.doc-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.doc-date {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.doc-rename {
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity var(--transition);
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.doc-item:hover .doc-rename { opacity: 0.6; }
+.doc-rename:hover { opacity: 1 !important; background: var(--bg-tertiary); }
+
+.doc-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ─── Main Area ─────────────────────────────── */
+
+#main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ─── Toolbar ────────────────────────────────── */
+
+#editor-toolbar {
+  display: flex;
+  align-items: center;
+  height: var(--toolbar-h);
+  padding: 0 8px;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface);
+  flex-shrink: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+#editor-toolbar::-webkit-scrollbar { height: 2px; }
+#editor-toolbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 1px; }
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background var(--transition), color var(--transition);
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.toolbar-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+.toolbar-btn.active { background: var(--primary-light); color: var(--primary); }
+
+.toolbar-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--border-light);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.toolbar-spacer { flex: 1; }
+
+.toolbar-actions {
+  display: flex;
+  gap: 2px;
+}
+
+/* ─── Editor ─────────────────────────────────── */
+
+#editor-container {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+#editor-pane,
+#preview-pane {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  min-width: 0;
+}
+
+#editor-pane {
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+  tab-size: 2;
+  color: var(--text);
+}
+
+#editor-pane::placeholder { color: var(--text-muted); }
+
+#editor-pane:focus { box-shadow: inset 0 0 0 1px var(--primary); }
+
+#preview-pane {
+  background: var(--surface);
+  border-left: 1px solid var(--border-light);
+  line-height: 1.7;
+}
+
+#editor-pane.hidden, #preview-pane.hidden { display: none; }
+#editor-pane.active, #preview-pane.active { display: block; }
+
+/* ─── Preview Styles ─────────────────────────── */
+
+#preview-pane h1 { font-size: 1.8em; margin: 0.67em 0 0.3em; border-bottom: 1px solid var(--border-light); padding-bottom: 0.3em; }
+#preview-pane h2 { font-size: 1.5em; margin: 0.83em 0 0.25em; border-bottom: 1px solid var(--border-light); padding-bottom: 0.2em; }
+#preview-pane h3 { font-size: 1.25em; margin: 1em 0 0.2em; }
+#preview-pane h4 { font-size: 1.1em; margin: 1em 0 0.15em; }
+#preview-pane h5, #preview-pane h6 { font-size: 1em; margin: 1em 0 0.15em; }
+
+#preview-pane p { margin: 0.8em 0; }
+
+#preview-pane ul, #preview-pane ol { margin: 0.5em 0; padding-left: 2em; }
+#preview-pane li { margin: 0.25em 0; }
+#preview-pane li > ul, #preview-pane li > ol { margin: 0; }
+
+#preview-pane blockquote {
+  margin: 0.8em 0;
+  padding: 0.5em 1em;
+  border-left: 4px solid var(--primary);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+#preview-pane code {
+  font-family: var(--font-mono);
+  background: var(--bg-tertiary);
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+
+#preview-pane pre {
+  margin: 0.8em 0;
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+#preview-pane pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.9em;
+}
+
+#preview-pane hr {
+  margin: 1.5em 0;
+  border: none;
+  border-top: 1px solid var(--border-light);
+}
+
+#preview-pane table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  width: 100%;
+  font-size: 0.95em;
+}
+
+#preview-pane th, #preview-pane td {
+  padding: 8px 12px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+}
+
+#preview-pane th {
+  background: var(--bg-secondary);
+  font-weight: 600;
+}
+
+#preview-pane img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  margin: 0.8em 0;
+}
+
+#preview-pane video {
+  max-width: 100%;
+  border-radius: var(--radius);
+  margin: 0.8em 0;
+}
+
+#preview-pane audio {
+  width: 100%;
+  margin: 0.8em 0;
+}
+
+#preview-pane h1:first-child,
+#preview-pane h2:first-child,
+#preview-pane h3:first-child { margin-top: 0; }
+
+/* ─── Status Bar ─────────────────────────────── */
+
+#status-bar {
+  display: flex;
+  align-items: center;
+  height: var(--status-h);
+  padding: 0 12px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-light);
+  font-size: 12px;
+  color: var(--text-muted);
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+#doc-title-status {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+#save-status {
+  white-space: nowrap;
+  font-style: italic;
+}
+
+/* ─── Modal ──────────────────────────────────── */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 18px;
+  transition: background var(--transition);
+}
+
+.modal-close:hover { background: var(--surface-hover); }
+
+.modal-content h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+/* ─── Recorder ───────────────────────────────── */
+
+#recorder-status { color: var(--text-secondary); margin-bottom: 8px; }
+
+#recorder-timer {
+  font-size: 48px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  margin: 16px 0;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.recorder-controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 16px 0;
+}
+
+.recorder-controls button {
+  padding: 10px 24px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: background var(--transition), opacity var(--transition);
+}
+
+#recorder-start {
+  background: var(--danger);
+  color: white;
+}
+
+#recorder-start:hover { background: var(--danger-hover); }
+#recorder-start:disabled { opacity: 0.4; cursor: not-allowed; }
+
+#recorder-stop {
+  background: var(--bg-tertiary);
+  color: var(--text);
+}
+
+#recorder-stop:hover { background: var(--border); }
+#recorder-stop:disabled { opacity: 0.4; cursor: not-allowed; }
+
+#recorder-preview {
+  margin: 16px 0;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+}
+
+#recorder-preview audio { width: 100%; }
+
+#recorder-insert {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--primary);
+  color: white;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+#recorder-insert:hover { background: var(--primary-hover); }
+
+#recorder-close {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius);
+}
+
+/* ─── Scrollbar ──────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ─── Responsive ─────────────────────────────── */
+
+@media (max-width: 900px) {
+  #editor-container { flex-direction: column; }
+  #preview-pane { border-left: none; border-top: 1px solid var(--border-light); }
+  #editor-pane { min-height: 200px; max-height: 50vh; }
+  #preview-pane { min-height: 200px; max-height: 50vh; }
+}
+
+@media (max-width: 768px) {
+  #sidebar:not(.collapsed) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    box-shadow: var(--shadow-lg);
+  }
+
+  #editor-toolbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 0 4px;
+  }
+
+  .toolbar-btn { min-width: 28px; height: 28px; font-size: 12px; }
+
+  #recorder-timer { font-size: 36px; }
+}
+
+/* ─── Loading / Toast ────────────────────────── */
+
+#loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 10px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  z-index: 200;
+  animation: toast-in 0.3s ease;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+</style>
+</head>
+<body>
+  <!-- Loading -->
+  <div id="loading">Loading MD Docs...</div>
+
+  <!-- App -->
+  <div id="app" class="hidden">
+    <!-- Header -->
+    <header id="app-header">
+      <button id="sidebar-toggle" class="header-btn" title="Toggle sidebar">☰</button>
+      <h1>MD Docs</h1>
+      <div class="header-right">
+        <button id="view-toggle" class="header-btn" title="Toggle view mode">📐</button>
+        <button id="theme-toggle" class="header-btn" title="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div id="app-content">
+      <!-- Sidebar -->
+      <aside id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-actions">
+            <button id="new-doc">+ New Document</button>
+            <button id="delete-doc" title="Delete current document">🗑️</button>
+          </div>
+          <input type="search" id="search-docs" placeholder="Search documents..." autocomplete="off">
+        </div>
+        <ul id="doc-list"></ul>
+      </aside>
+
+      <!-- Main Area -->
+      <main id="main-area">
+        <!-- Toolbar -->
+        <div id="editor-toolbar">
+          <!-- Text formatting -->
+          <button class="toolbar-btn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button class="toolbar-btn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+          <button class="toolbar-btn" data-cmd="strikethrough" title="Strikethrough"><s>S</s></button>
+          <div class="toolbar-separator"></div>
+          <button class="toolbar-btn" data-cmd="h1" title="Heading 1">H1</button>
+          <button class="toolbar-btn" data-cmd="h2" title="Heading 2">H2</button>
+          <button class="toolbar-btn" data-cmd="h3" title="Heading 3">H3</button>
+          <div class="toolbar-separator"></div>
+          <button class="toolbar-btn" data-cmd="ul" title="Bullet list">•</button>
+          <button class="toolbar-btn" data-cmd="ol" title="Numbered list">1.</button>
+          <button class="toolbar-btn" data-cmd="quote" title="Quote">❝</button>
+          <button class="toolbar-btn" data-cmd="code" title="Code">&lt;/&gt;</button>
+          <button class="toolbar-btn" data-cmd="hr" title="Horizontal rule">—</button>
+          <button class="toolbar-btn" data-cmd="link" title="Link">🔗</button>
+          <div class="toolbar-separator"></div>
+
+          <!-- Media insert -->
+          <button class="toolbar-btn" id="insert-image" title="Insert image">📷</button>
+          <button class="toolbar-btn" id="insert-video" title="Insert video">🎬</button>
+          <button class="toolbar-btn" id="insert-audio" title="Insert audio">🎵</button>
+          <button class="toolbar-btn" id="record-audio" title="Record audio">🎙️</button>
+          <div class="toolbar-separator"></div>
+
+          <!-- Actions -->
+          <span class="toolbar-spacer"></span>
+          <div class="toolbar-actions">
+            <button class="toolbar-btn" id="btn-save" title="Save (Ctrl+S)">💾 Save</button>
+            <button class="toolbar-btn" id="btn-import" title="Import .md file">📥</button>
+            <button class="toolbar-btn" id="btn-export-md" title="Export as .md">📤 MD</button>
+            <button class="toolbar-btn" id="btn-export-html" title="Export as HTML">📤 HTML</button>
+          </div>
+        </div>
+
+        <!-- Editor -->
+        <div id="editor-container">
+          <textarea id="editor-pane" placeholder="Write your markdown here..." spellcheck="true"></textarea>
+          <div id="preview-pane"></div>
+        </div>
+
+        <!-- Status Bar -->
+        <div id="status-bar">
+          <span id="doc-title-status">Untitled</span>
+          <span id="save-status"></span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Recording Modal -->
+  <div id="recorder-modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close">&times;</button>
+      <h2>🎙️ Record Audio</h2>
+      <p id="recorder-status">Click Start to begin recording</p>
+      <div id="recorder-timer">00:00</div>
+      <div class="recorder-controls">
+        <button id="recorder-start">🔴 Start</button>
+        <button id="recorder-stop" disabled>⏹ Stop</button>
+      </div>
+      <div id="recorder-preview" class="hidden">
+        <audio controls></audio>
+        <button id="recorder-insert">📄 Insert into Document</button>
+      </div>
+      <button id="recorder-close">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Markdown parser (self-hosted for reliability) -->
+  <script>
+/**
+ * marked v12.0.2 - a markdown parser
+ * Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
+ * https://github.com/markedjs/marked
+ */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).marked={})}(this,(function(e){"use strict";function t(){return{async:!1,breaks:!1,extensions:null,gfm:!0,hooks:null,pedantic:!1,renderer:null,silent:!1,tokenizer:null,walkTokens:null}}function n(t){e.defaults=t}e.defaults={async:!1,breaks:!1,extensions:null,gfm:!0,hooks:null,pedantic:!1,renderer:null,silent:!1,tokenizer:null,walkTokens:null};const s=/[&<>"']/,r=new RegExp(s.source,"g"),i=/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/,l=new RegExp(i.source,"g"),o={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"},a=e=>o[e];function c(e,t){if(t){if(s.test(e))return e.replace(r,a)}else if(i.test(e))return e.replace(l,a);return e}const h=/&(#(?:\d+)|(?:#x[0-9A-Fa-f]+)|(?:\w+));?/gi;function p(e){return e.replace(h,((e,t)=>"colon"===(t=t.toLowerCase())?":":"#"===t.charAt(0)?"x"===t.charAt(1)?String.fromCharCode(parseInt(t.substring(2),16)):String.fromCharCode(+t.substring(1)):""))}const u=/(^|[^\[])\^/g;function k(e,t){let n="string"==typeof e?e:e.source;t=t||"";const s={replace:(e,t)=>{let r="string"==typeof t?t:t.source;return r=r.replace(u,"$1"),n=n.replace(e,r),s},getRegex:()=>new RegExp(n,t)};return s}function g(e){try{e=encodeURI(e).replace(/%25/g,"%")}catch(e){return null}return e}const f={exec:()=>null};function d(e,t){const n=e.replace(/\|/g,((e,t,n)=>{let s=!1,r=t;for(;--r>=0&&"\\"===n[r];)s=!s;return s?"|":" |"})).split(/ \|/);let s=0;if(n[0].trim()||n.shift(),n.length>0&&!n[n.length-1].trim()&&n.pop(),t)if(n.length>t)n.splice(t);else for(;n.length<t;)n.push("");for(;s<n.length;s++)n[s]=n[s].trim().replace(/\\\|/g,"|");return n}function x(e,t,n){const s=e.length;if(0===s)return"";let r=0;for(;r<s;){const i=e.charAt(s-r-1);if(i!==t||n){if(i===t||!n)break;r++}else r++}return e.slice(0,s-r)}function b(e,t,n,s){const r=t.href,i=t.title?c(t.title):null,l=e[1].replace(/\\([\[\]])/g,"$1");if("!"!==e[0].charAt(0)){s.state.inLink=!0;const e={type:"link",raw:n,href:r,title:i,text:l,tokens:s.inlineTokens(l)};return s.state.inLink=!1,e}return{type:"image",raw:n,href:r,title:i,text:c(l)}}class w{options;rules;lexer;constructor(t){this.options=t||e.defaults}space(e){const t=this.rules.block.newline.exec(e);if(t&&t[0].length>0)return{type:"space",raw:t[0]}}code(e){const t=this.rules.block.code.exec(e);if(t){const e=t[0].replace(/^ {1,4}/gm,"");return{type:"code",raw:t[0],codeBlockStyle:"indented",text:this.options.pedantic?e:x(e,"\n")}}}fences(e){const t=this.rules.block.fences.exec(e);if(t){const e=t[0],n=function(e,t){const n=e.match(/^(\s+)(?:```)/);if(null===n)return t;const s=n[1];return t.split("\n").map((e=>{const t=e.match(/^\s+/);if(null===t)return e;const[n]=t;return n.length>=s.length?e.slice(s.length):e})).join("\n")}(e,t[3]||"");return{type:"code",raw:e,lang:t[2]?t[2].trim().replace(this.rules.inline.anyPunctuation,"$1"):t[2],text:n}}}heading(e){const t=this.rules.block.heading.exec(e);if(t){let e=t[2].trim();if(/#$/.test(e)){const t=x(e,"#");this.options.pedantic?e=t.trim():t&&!/ $/.test(t)||(e=t.trim())}return{type:"heading",raw:t[0],depth:t[1].length,text:e,tokens:this.lexer.inline(e)}}}hr(e){const t=this.rules.block.hr.exec(e);if(t)return{type:"hr",raw:t[0]}}blockquote(e){const t=this.rules.block.blockquote.exec(e);if(t){let e=t[0].replace(/\n {0,3}((?:=+|-+) *)(?=\n|$)/g,"\n    $1");e=x(e.replace(/^ *>[ \t]?/gm,""),"\n");const n=this.lexer.state.top;this.lexer.state.top=!0;const s=this.lexer.blockTokens(e);return this.lexer.state.top=n,{type:"blockquote",raw:t[0],tokens:s,text:e}}}list(e){let t=this.rules.block.list.exec(e);if(t){let n=t[1].trim();const s=n.length>1,r={type:"list",raw:"",ordered:s,start:s?+n.slice(0,-1):"",loose:!1,items:[]};n=s?`\\d{1,9}\\${n.slice(-1)}`:`\\${n}`,this.options.pedantic&&(n=s?n:"[*+-]");const i=new RegExp(`^( {0,3}${n})((?:[\t ][^\\n]*)?(?:\\n|$))`);let l="",o="",a=!1;for(;e;){let n=!1;if(!(t=i.exec(e)))break;if(this.rules.block.hr.test(e))break;l=t[0],e=e.substring(l.length);let s=t[2].split("\n",1)[0].replace(/^\t+/,(e=>" ".repeat(3*e.length))),c=e.split("\n",1)[0],h=0;this.options.pedantic?(h=2,o=s.trimStart()):(h=t[2].search(/[^ ]/),h=h>4?1:h,o=s.slice(h),h+=t[1].length);let p=!1;if(!s&&/^ *$/.test(c)&&(l+=c+"\n",e=e.substring(c.length+1),n=!0),!n){const t=new RegExp(`^ {0,${Math.min(3,h-1)}}(?:[*+-]|\\d{1,9}[.)])((?:[ \t][^\\n]*)?(?:\\n|$))`),n=new RegExp(`^ {0,${Math.min(3,h-1)}}((?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$)`),r=new RegExp(`^ {0,${Math.min(3,h-1)}}(?:\`\`\`|~~~)`),i=new RegExp(`^ {0,${Math.min(3,h-1)}}#`);for(;e;){const a=e.split("\n",1)[0];if(c=a,this.options.pedantic&&(c=c.replace(/^ {1,4}(?=( {4})*[^ ])/g,"  ")),r.test(c))break;if(i.test(c))break;if(t.test(c))break;if(n.test(e))break;if(c.search(/[^ ]/)>=h||!c.trim())o+="\n"+c.slice(h);else{if(p)break;if(s.search(/[^ ]/)>=4)break;if(r.test(s))break;if(i.test(s))break;if(n.test(s))break;o+="\n"+c}p||c.trim()||(p=!0),l+=a+"\n",e=e.substring(a.length+1),s=c.slice(h)}}r.loose||(a?r.loose=!0:/\n *\n *$/.test(l)&&(a=!0));let u,k=null;this.options.gfm&&(k=/^\[[ xX]\] /.exec(o),k&&(u="[ ] "!==k[0],o=o.replace(/^\[[ xX]\] +/,""))),r.items.push({type:"list_item",raw:l,task:!!k,checked:u,loose:!1,text:o,tokens:[]}),r.raw+=l}r.items[r.items.length-1].raw=l.trimEnd(),r.items[r.items.length-1].text=o.trimEnd(),r.raw=r.raw.trimEnd();for(let e=0;e<r.items.length;e++)if(this.lexer.state.top=!1,r.items[e].tokens=this.lexer.blockTokens(r.items[e].text,[]),!r.loose){const t=r.items[e].tokens.filter((e=>"space"===e.type)),n=t.length>0&&t.some((e=>/\n.*\n/.test(e.raw)));r.loose=n}if(r.loose)for(let e=0;e<r.items.length;e++)r.items[e].loose=!0;return r}}html(e){const t=this.rules.block.html.exec(e);if(t){return{type:"html",block:!0,raw:t[0],pre:"pre"===t[1]||"script"===t[1]||"style"===t[1],text:t[0]}}}def(e){const t=this.rules.block.def.exec(e);if(t){const e=t[1].toLowerCase().replace(/\s+/g," "),n=t[2]?t[2].replace(/^<(.*)>$/,"$1").replace(this.rules.inline.anyPunctuation,"$1"):"",s=t[3]?t[3].substring(1,t[3].length-1).replace(this.rules.inline.anyPunctuation,"$1"):t[3];return{type:"def",tag:e,raw:t[0],href:n,title:s}}}table(e){const t=this.rules.block.table.exec(e);if(!t)return;if(!/[:|]/.test(t[2]))return;const n=d(t[1]),s=t[2].replace(/^\||\| *$/g,"").split("|"),r=t[3]&&t[3].trim()?t[3].replace(/\n[ \t]*$/,"").split("\n"):[],i={type:"table",raw:t[0],header:[],align:[],rows:[]};if(n.length===s.length){for(const e of s)/^ *-+: *$/.test(e)?i.align.push("right"):/^ *:-+: *$/.test(e)?i.align.push("center"):/^ *:-+ *$/.test(e)?i.align.push("left"):i.align.push(null);for(const e of n)i.header.push({text:e,tokens:this.lexer.inline(e)});for(const e of r)i.rows.push(d(e,i.header.length).map((e=>({text:e,tokens:this.lexer.inline(e)}))));return i}}lheading(e){const t=this.rules.block.lheading.exec(e);if(t)return{type:"heading",raw:t[0],depth:"="===t[2].charAt(0)?1:2,text:t[1],tokens:this.lexer.inline(t[1])}}paragraph(e){const t=this.rules.block.paragraph.exec(e);if(t){const e="\n"===t[1].charAt(t[1].length-1)?t[1].slice(0,-1):t[1];return{type:"paragraph",raw:t[0],text:e,tokens:this.lexer.inline(e)}}}text(e){const t=this.rules.block.text.exec(e);if(t)return{type:"text",raw:t[0],text:t[0],tokens:this.lexer.inline(t[0])}}escape(e){const t=this.rules.inline.escape.exec(e);if(t)return{type:"escape",raw:t[0],text:c(t[1])}}tag(e){const t=this.rules.inline.tag.exec(e);if(t)return!this.lexer.state.inLink&&/^<a /i.test(t[0])?this.lexer.state.inLink=!0:this.lexer.state.inLink&&/^<\/a>/i.test(t[0])&&(this.lexer.state.inLink=!1),!this.lexer.state.inRawBlock&&/^<(pre|code|kbd|script)(\s|>)/i.test(t[0])?this.lexer.state.inRawBlock=!0:this.lexer.state.inRawBlock&&/^<\/(pre|code|kbd|script)(\s|>)/i.test(t[0])&&(this.lexer.state.inRawBlock=!1),{type:"html",raw:t[0],inLink:this.lexer.state.inLink,inRawBlock:this.lexer.state.inRawBlock,block:!1,text:t[0]}}link(e){const t=this.rules.inline.link.exec(e);if(t){const e=t[2].trim();if(!this.options.pedantic&&/^</.test(e)){if(!/>$/.test(e))return;const t=x(e.slice(0,-1),"\\");if((e.length-t.length)%2==0)return}else{const e=function(e,t){if(-1===e.indexOf(t[1]))return-1;let n=0;for(let s=0;s<e.length;s++)if("\\"===e[s])s++;else if(e[s]===t[0])n++;else if(e[s]===t[1]&&(n--,n<0))return s;return-1}(t[2],"()");if(e>-1){const n=(0===t[0].indexOf("!")?5:4)+t[1].length+e;t[2]=t[2].substring(0,e),t[0]=t[0].substring(0,n).trim(),t[3]=""}}let n=t[2],s="";if(this.options.pedantic){const e=/^([^'"]*[^\s])\s+(['"])(.*)\2/.exec(n);e&&(n=e[1],s=e[3])}else s=t[3]?t[3].slice(1,-1):"";return n=n.trim(),/^</.test(n)&&(n=this.options.pedantic&&!/>$/.test(e)?n.slice(1):n.slice(1,-1)),b(t,{href:n?n.replace(this.rules.inline.anyPunctuation,"$1"):n,title:s?s.replace(this.rules.inline.anyPunctuation,"$1"):s},t[0],this.lexer)}}reflink(e,t){let n;if((n=this.rules.inline.reflink.exec(e))||(n=this.rules.inline.nolink.exec(e))){const e=t[(n[2]||n[1]).replace(/\s+/g," ").toLowerCase()];if(!e){const e=n[0].charAt(0);return{type:"text",raw:e,text:e}}return b(n,e,n[0],this.lexer)}}emStrong(e,t,n=""){let s=this.rules.inline.emStrongLDelim.exec(e);if(!s)return;if(s[3]&&n.match(/[\p{L}\p{N}]/u))return;if(!(s[1]||s[2]||"")||!n||this.rules.inline.punctuation.exec(n)){const n=[...s[0]].length-1;let r,i,l=n,o=0;const a="*"===s[0][0]?this.rules.inline.emStrongRDelimAst:this.rules.inline.emStrongRDelimUnd;for(a.lastIndex=0,t=t.slice(-1*e.length+n);null!=(s=a.exec(t));){if(r=s[1]||s[2]||s[3]||s[4]||s[5]||s[6],!r)continue;if(i=[...r].length,s[3]||s[4]){l+=i;continue}if((s[5]||s[6])&&n%3&&!((n+i)%3)){o+=i;continue}if(l-=i,l>0)continue;i=Math.min(i,i+l+o);const t=[...s[0]][0].length,a=e.slice(0,n+s.index+t+i);if(Math.min(n,i)%2){const e=a.slice(1,-1);return{type:"em",raw:a,text:e,tokens:this.lexer.inlineTokens(e)}}const c=a.slice(2,-2);return{type:"strong",raw:a,text:c,tokens:this.lexer.inlineTokens(c)}}}}codespan(e){const t=this.rules.inline.code.exec(e);if(t){let e=t[2].replace(/\n/g," ");const n=/[^ ]/.test(e),s=/^ /.test(e)&&/ $/.test(e);return n&&s&&(e=e.substring(1,e.length-1)),e=c(e,!0),{type:"codespan",raw:t[0],text:e}}}br(e){const t=this.rules.inline.br.exec(e);if(t)return{type:"br",raw:t[0]}}del(e){const t=this.rules.inline.del.exec(e);if(t)return{type:"del",raw:t[0],text:t[2],tokens:this.lexer.inlineTokens(t[2])}}autolink(e){const t=this.rules.inline.autolink.exec(e);if(t){let e,n;return"@"===t[2]?(e=c(t[1]),n="mailto:"+e):(e=c(t[1]),n=e),{type:"link",raw:t[0],text:e,href:n,tokens:[{type:"text",raw:e,text:e}]}}}url(e){let t;if(t=this.rules.inline.url.exec(e)){let e,n;if("@"===t[2])e=c(t[0]),n="mailto:"+e;else{let s;do{s=t[0],t[0]=this.rules.inline._backpedal.exec(t[0])?.[0]??""}while(s!==t[0]);e=c(t[0]),n="www."===t[1]?"http://"+t[0]:t[0]}return{type:"link",raw:t[0],text:e,href:n,tokens:[{type:"text",raw:e,text:e}]}}}inlineText(e){const t=this.rules.inline.text.exec(e);if(t){let e;return e=this.lexer.state.inRawBlock?t[0]:c(t[0]),{type:"text",raw:t[0],text:e}}}}const m=/^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/,y=/(?:[*+-]|\d{1,9}[.)])/,$=k(/^(?!bull |blockCode|fences|blockquote|heading|html)((?:.|\n(?!\s*?\n|bull |blockCode|fences|blockquote|heading|html))+?)\n {0,3}(=+|-+) *(?:\n+|$)/).replace(/bull/g,y).replace(/blockCode/g,/ {4}/).replace(/fences/g,/ {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g,/ {0,3}>/).replace(/heading/g,/ {0,3}#{1,6}/).replace(/html/g,/ {0,3}<[^\n>]+>\n/).getRegex(),z=/^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table| +\n)[^\n]+)*)/,T=/(?!\s*\])(?:\\.|[^\[\]\\])+/,R=k(/^ {0,3}\[(label)\]: *(?:\n *)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n *)?| *\n *)(title))? *(?:\n+|$)/).replace("label",T).replace("title",/(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/).getRegex(),_=k(/^( {0,3}bull)([ \t][^\n]+?)?(?:\n|$)/).replace(/bull/g,y).getRegex(),A="address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul",S=/<\!--(?:-?>|[\s\S]*?(?:-->|$))/,I=k("^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n+|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>\\n*|$)|<![A-Z][\\s\\S]*?(?:>\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n *)+\\n|$)|<(?!script|pre|style|textarea)([a-z][\\w-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$)|</(?!script|pre|style|textarea)[a-z][\\w-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n *)+\\n|$))","i").replace("comment",S).replace("tag",A).replace("attribute",/ +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex(),E=k(z).replace("hr",m).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("|lheading","").replace("|table","").replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",A).getRegex(),q={blockquote:k(/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/).replace("paragraph",E).getRegex(),code:/^( {4}[^\n]+(?:\n(?: *(?:\n|$))*)?)+/,def:R,fences:/^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/,heading:/^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/,hr:m,html:I,lheading:$,list:_,newline:/^(?: *(?:\n|$))+/,paragraph:E,table:f,text:/^[^\n]+/},Z=k("^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr",m).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("blockquote"," {0,3}>").replace("code"," {4}[^\\n]").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",A).getRegex(),L={...q,table:Z,paragraph:k(z).replace("hr",m).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("|lheading","").replace("table",Z).replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list"," {0,3}(?:[*+-]|1[.)]) ").replace("html","</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag",A).getRegex()},P={...q,html:k("^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:\"[^\"]*\"|'[^']*'|\\s[^'\"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))").replace("comment",S).replace(/tag/g,"(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),def:/^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,heading:/^(#{1,6})(.*)(?:\n+|$)/,fences:f,lheading:/^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,paragraph:k(z).replace("hr",m).replace("heading"," *#{1,6} *[^\n]").replace("lheading",$).replace("|table","").replace("blockquote"," {0,3}>").replace("|fences","").replace("|list","").replace("|html","").replace("|tag","").getRegex()},Q=/^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/,v=/^( {2,}|\\)\n(?!\s*$)/,B="\\p{P}\\p{S}",C=k(/^((?![*_])[\spunctuation])/,"u").replace(/punctuation/g,B).getRegex(),M=k(/^(?:\*+(?:((?!\*)[punct])|[^\s*]))|^_+(?:((?!_)[punct])|([^\s_]))/,"u").replace(/punct/g,B).getRegex(),O=k("^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)[punct](\\*+)(?=[\\s]|$)|[^punct\\s](\\*+)(?!\\*)(?=[punct\\s]|$)|(?!\\*)[punct\\s](\\*+)(?=[^punct\\s])|[\\s](\\*+)(?!\\*)(?=[punct])|(?!\\*)[punct](\\*+)(?!\\*)(?=[punct])|[^punct\\s](\\*+)(?=[^punct\\s])","gu").replace(/punct/g,B).getRegex(),D=k("^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)[punct](_+)(?=[\\s]|$)|[^punct\\s](_+)(?!_)(?=[punct\\s]|$)|(?!_)[punct\\s](_+)(?=[^punct\\s])|[\\s](_+)(?!_)(?=[punct])|(?!_)[punct](_+)(?!_)(?=[punct])","gu").replace(/punct/g,B).getRegex(),j=k(/\\([punct])/,"gu").replace(/punct/g,B).getRegex(),H=k(/^<(scheme:[^\s\x00-\x1f<>]*|email)>/).replace("scheme",/[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email",/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex(),U=k(S).replace("(?:--\x3e|$)","--\x3e").getRegex(),X=k("^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>").replace("comment",U).replace("attribute",/\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex(),F=/(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/,N=k(/^!?\[(label)\]\(\s*(href)(?:\s+(title))?\s*\)/).replace("label",F).replace("href",/<(?:\\.|[^\n<>\\])+>|[^\s\x00-\x1f]*/).replace("title",/"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex(),G=k(/^!?\[(label)\]\[(ref)\]/).replace("label",F).replace("ref",T).getRegex(),J=k(/^!?\[(ref)\](?:\[\])?/).replace("ref",T).getRegex(),K={_backpedal:f,anyPunctuation:j,autolink:H,blockSkip:/\[[^[\]]*?\]\([^\(\)]*?\)|`[^`]*?`|<[^<>]*?>/g,br:v,code:/^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/,del:f,emStrongLDelim:M,emStrongRDelimAst:O,emStrongRDelimUnd:D,escape:Q,link:N,nolink:J,punctuation:C,reflink:G,reflinkSearch:k("reflink|nolink(?!\\()","g").replace("reflink",G).replace("nolink",J).getRegex(),tag:X,text:/^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/,url:f},V={...K,link:k(/^!?\[(label)\]\((.*?)\)/).replace("label",F).getRegex(),reflink:k(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label",F).getRegex()},W={...K,escape:k(Q).replace("])","~|])").getRegex(),url:k(/^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/,"i").replace("email",/[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/).getRegex(),_backpedal:/(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,del:/^(~~?)(?=[^\s~])([\s\S]*?[^\s~])\1(?=[^~]|$)/,text:/^([`~]+|[^`~])(?:(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|https?:\/\/|ftp:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/},Y={...W,br:k(v).replace("{2,}","*").getRegex(),text:k(W.text).replace("\\b_","\\b_| {2,}\\n").replace(/\{2,\}/g,"*").getRegex()},ee={normal:q,gfm:L,pedantic:P},te={normal:K,gfm:W,breaks:Y,pedantic:V};class ne{tokens;options;state;tokenizer;inlineQueue;constructor(t){this.tokens=[],this.tokens.links=Object.create(null),this.options=t||e.defaults,this.options.tokenizer=this.options.tokenizer||new w,this.tokenizer=this.options.tokenizer,this.tokenizer.options=this.options,this.tokenizer.lexer=this,this.inlineQueue=[],this.state={inLink:!1,inRawBlock:!1,top:!0};const n={block:ee.normal,inline:te.normal};this.options.pedantic?(n.block=ee.pedantic,n.inline=te.pedantic):this.options.gfm&&(n.block=ee.gfm,this.options.breaks?n.inline=te.breaks:n.inline=te.gfm),this.tokenizer.rules=n}static get rules(){return{block:ee,inline:te}}static lex(e,t){return new ne(t).lex(e)}static lexInline(e,t){return new ne(t).inlineTokens(e)}lex(e){e=e.replace(/\r\n|\r/g,"\n"),this.blockTokens(e,this.tokens);for(let e=0;e<this.inlineQueue.length;e++){const t=this.inlineQueue[e];this.inlineTokens(t.src,t.tokens)}return this.inlineQueue=[],this.tokens}blockTokens(e,t=[]){let n,s,r,i;for(e=this.options.pedantic?e.replace(/\t/g,"    ").replace(/^ +$/gm,""):e.replace(/^( *)(\t+)/gm,((e,t,n)=>t+"    ".repeat(n.length)));e;)if(!(this.options.extensions&&this.options.extensions.block&&this.options.extensions.block.some((s=>!!(n=s.call({lexer:this},e,t))&&(e=e.substring(n.raw.length),t.push(n),!0)))))if(n=this.tokenizer.space(e))e=e.substring(n.raw.length),1===n.raw.length&&t.length>0?t[t.length-1].raw+="\n":t.push(n);else if(n=this.tokenizer.code(e))e=e.substring(n.raw.length),s=t[t.length-1],!s||"paragraph"!==s.type&&"text"!==s.type?t.push(n):(s.raw+="\n"+n.raw,s.text+="\n"+n.text,this.inlineQueue[this.inlineQueue.length-1].src=s.text);else if(n=this.tokenizer.fences(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.heading(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.hr(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.blockquote(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.list(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.html(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.def(e))e=e.substring(n.raw.length),s=t[t.length-1],!s||"paragraph"!==s.type&&"text"!==s.type?this.tokens.links[n.tag]||(this.tokens.links[n.tag]={href:n.href,title:n.title}):(s.raw+="\n"+n.raw,s.text+="\n"+n.raw,this.inlineQueue[this.inlineQueue.length-1].src=s.text);else if(n=this.tokenizer.table(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.lheading(e))e=e.substring(n.raw.length),t.push(n);else{if(r=e,this.options.extensions&&this.options.extensions.startBlock){let t=1/0;const n=e.slice(1);let s;this.options.extensions.startBlock.forEach((e=>{s=e.call({lexer:this},n),"number"==typeof s&&s>=0&&(t=Math.min(t,s))})),t<1/0&&t>=0&&(r=e.substring(0,t+1))}if(this.state.top&&(n=this.tokenizer.paragraph(r)))s=t[t.length-1],i&&"paragraph"===s.type?(s.raw+="\n"+n.raw,s.text+="\n"+n.text,this.inlineQueue.pop(),this.inlineQueue[this.inlineQueue.length-1].src=s.text):t.push(n),i=r.length!==e.length,e=e.substring(n.raw.length);else if(n=this.tokenizer.text(e))e=e.substring(n.raw.length),s=t[t.length-1],s&&"text"===s.type?(s.raw+="\n"+n.raw,s.text+="\n"+n.text,this.inlineQueue.pop(),this.inlineQueue[this.inlineQueue.length-1].src=s.text):t.push(n);else if(e){const t="Infinite loop on byte: "+e.charCodeAt(0);if(this.options.silent){console.error(t);break}throw new Error(t)}}return this.state.top=!0,t}inline(e,t=[]){return this.inlineQueue.push({src:e,tokens:t}),t}inlineTokens(e,t=[]){let n,s,r,i,l,o,a=e;if(this.tokens.links){const e=Object.keys(this.tokens.links);if(e.length>0)for(;null!=(i=this.tokenizer.rules.inline.reflinkSearch.exec(a));)e.includes(i[0].slice(i[0].lastIndexOf("[")+1,-1))&&(a=a.slice(0,i.index)+"["+"a".repeat(i[0].length-2)+"]"+a.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex))}for(;null!=(i=this.tokenizer.rules.inline.blockSkip.exec(a));)a=a.slice(0,i.index)+"["+"a".repeat(i[0].length-2)+"]"+a.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);for(;null!=(i=this.tokenizer.rules.inline.anyPunctuation.exec(a));)a=a.slice(0,i.index)+"++"+a.slice(this.tokenizer.rules.inline.anyPunctuation.lastIndex);for(;e;)if(l||(o=""),l=!1,!(this.options.extensions&&this.options.extensions.inline&&this.options.extensions.inline.some((s=>!!(n=s.call({lexer:this},e,t))&&(e=e.substring(n.raw.length),t.push(n),!0)))))if(n=this.tokenizer.escape(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.tag(e))e=e.substring(n.raw.length),s=t[t.length-1],s&&"text"===n.type&&"text"===s.type?(s.raw+=n.raw,s.text+=n.text):t.push(n);else if(n=this.tokenizer.link(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.reflink(e,this.tokens.links))e=e.substring(n.raw.length),s=t[t.length-1],s&&"text"===n.type&&"text"===s.type?(s.raw+=n.raw,s.text+=n.text):t.push(n);else if(n=this.tokenizer.emStrong(e,a,o))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.codespan(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.br(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.del(e))e=e.substring(n.raw.length),t.push(n);else if(n=this.tokenizer.autolink(e))e=e.substring(n.raw.length),t.push(n);else if(this.state.inLink||!(n=this.tokenizer.url(e))){if(r=e,this.options.extensions&&this.options.extensions.startInline){let t=1/0;const n=e.slice(1);let s;this.options.extensions.startInline.forEach((e=>{s=e.call({lexer:this},n),"number"==typeof s&&s>=0&&(t=Math.min(t,s))})),t<1/0&&t>=0&&(r=e.substring(0,t+1))}if(n=this.tokenizer.inlineText(r))e=e.substring(n.raw.length),"_"!==n.raw.slice(-1)&&(o=n.raw.slice(-1)),l=!0,s=t[t.length-1],s&&"text"===s.type?(s.raw+=n.raw,s.text+=n.text):t.push(n);else if(e){const t="Infinite loop on byte: "+e.charCodeAt(0);if(this.options.silent){console.error(t);break}throw new Error(t)}}else e=e.substring(n.raw.length),t.push(n);return t}}class se{options;constructor(t){this.options=t||e.defaults}code(e,t,n){const s=(t||"").match(/^\S*/)?.[0];return e=e.replace(/\n$/,"")+"\n",s?'<pre><code class="language-'+c(s)+'">'+(n?e:c(e,!0))+"</code></pre>\n":"<pre><code>"+(n?e:c(e,!0))+"</code></pre>\n"}blockquote(e){return`<blockquote>\n${e}</blockquote>\n`}html(e,t){return e}heading(e,t,n){return`<h${t}>${e}</h${t}>\n`}hr(){return"<hr>\n"}list(e,t,n){const s=t?"ol":"ul";return"<"+s+(t&&1!==n?' start="'+n+'"':"")+">\n"+e+"</"+s+">\n"}listitem(e,t,n){return`<li>${e}</li>\n`}checkbox(e){return"<input "+(e?'checked="" ':"")+'disabled="" type="checkbox">'}paragraph(e){return`<p>${e}</p>\n`}table(e,t){return t&&(t=`<tbody>${t}</tbody>`),"<table>\n<thead>\n"+e+"</thead>\n"+t+"</table>\n"}tablerow(e){return`<tr>\n${e}</tr>\n`}tablecell(e,t){const n=t.header?"th":"td";return(t.align?`<${n} align="${t.align}">`:`<${n}>`)+e+`</${n}>\n`}strong(e){return`<strong>${e}</strong>`}em(e){return`<em>${e}</em>`}codespan(e){return`<code>${e}</code>`}br(){return"<br>"}del(e){return`<del>${e}</del>`}link(e,t,n){const s=g(e);if(null===s)return n;let r='<a href="'+(e=s)+'"';return t&&(r+=' title="'+t+'"'),r+=">"+n+"</a>",r}image(e,t,n){const s=g(e);if(null===s)return n;let r=`<img src="${e=s}" alt="${n}"`;return t&&(r+=` title="${t}"`),r+=">",r}text(e){return e}}class re{strong(e){return e}em(e){return e}codespan(e){return e}del(e){return e}html(e){return e}text(e){return e}link(e,t,n){return""+n}image(e,t,n){return""+n}br(){return""}}class ie{options;renderer;textRenderer;constructor(t){this.options=t||e.defaults,this.options.renderer=this.options.renderer||new se,this.renderer=this.options.renderer,this.renderer.options=this.options,this.textRenderer=new re}static parse(e,t){return new ie(t).parse(e)}static parseInline(e,t){return new ie(t).parseInline(e)}parse(e,t=!0){let n="";for(let s=0;s<e.length;s++){const r=e[s];if(this.options.extensions&&this.options.extensions.renderers&&this.options.extensions.renderers[r.type]){const e=r,t=this.options.extensions.renderers[e.type].call({parser:this},e);if(!1!==t||!["space","hr","heading","code","table","blockquote","list","html","paragraph","text"].includes(e.type)){n+=t||"";continue}}switch(r.type){case"space":continue;case"hr":n+=this.renderer.hr();continue;case"heading":{const e=r;n+=this.renderer.heading(this.parseInline(e.tokens),e.depth,p(this.parseInline(e.tokens,this.textRenderer)));continue}case"code":{const e=r;n+=this.renderer.code(e.text,e.lang,!!e.escaped);continue}case"table":{const e=r;let t="",s="";for(let t=0;t<e.header.length;t++)s+=this.renderer.tablecell(this.parseInline(e.header[t].tokens),{header:!0,align:e.align[t]});t+=this.renderer.tablerow(s);let i="";for(let t=0;t<e.rows.length;t++){const n=e.rows[t];s="";for(let t=0;t<n.length;t++)s+=this.renderer.tablecell(this.parseInline(n[t].tokens),{header:!1,align:e.align[t]});i+=this.renderer.tablerow(s)}n+=this.renderer.table(t,i);continue}case"blockquote":{const e=r,t=this.parse(e.tokens);n+=this.renderer.blockquote(t);continue}case"list":{const e=r,t=e.ordered,s=e.start,i=e.loose;let l="";for(let t=0;t<e.items.length;t++){const n=e.items[t],s=n.checked,r=n.task;let o="";if(n.task){const e=this.renderer.checkbox(!!s);i?n.tokens.length>0&&"paragraph"===n.tokens[0].type?(n.tokens[0].text=e+" "+n.tokens[0].text,n.tokens[0].tokens&&n.tokens[0].tokens.length>0&&"text"===n.tokens[0].tokens[0].type&&(n.tokens[0].tokens[0].text=e+" "+n.tokens[0].tokens[0].text)):n.tokens.unshift({type:"text",text:e+" "}):o+=e+" "}o+=this.parse(n.tokens,i),l+=this.renderer.listitem(o,r,!!s)}n+=this.renderer.list(l,t,s);continue}case"html":{const e=r;n+=this.renderer.html(e.text,e.block);continue}case"paragraph":{const e=r;n+=this.renderer.paragraph(this.parseInline(e.tokens));continue}case"text":{let i=r,l=i.tokens?this.parseInline(i.tokens):i.text;for(;s+1<e.length&&"text"===e[s+1].type;)i=e[++s],l+="\n"+(i.tokens?this.parseInline(i.tokens):i.text);n+=t?this.renderer.paragraph(l):l;continue}default:{const e='Token with "'+r.type+'" type was not found.';if(this.options.silent)return console.error(e),"";throw new Error(e)}}}return n}parseInline(e,t){t=t||this.renderer;let n="";for(let s=0;s<e.length;s++){const r=e[s];if(this.options.extensions&&this.options.extensions.renderers&&this.options.extensions.renderers[r.type]){const e=this.options.extensions.renderers[r.type].call({parser:this},r);if(!1!==e||!["escape","html","link","image","strong","em","codespan","br","del","text"].includes(r.type)){n+=e||"";continue}}switch(r.type){case"escape":{const e=r;n+=t.text(e.text);break}case"html":{const e=r;n+=t.html(e.text);break}case"link":{const e=r;n+=t.link(e.href,e.title,this.parseInline(e.tokens,t));break}case"image":{const e=r;n+=t.image(e.href,e.title,e.text);break}case"strong":{const e=r;n+=t.strong(this.parseInline(e.tokens,t));break}case"em":{const e=r;n+=t.em(this.parseInline(e.tokens,t));break}case"codespan":{const e=r;n+=t.codespan(e.text);break}case"br":n+=t.br();break;case"del":{const e=r;n+=t.del(this.parseInline(e.tokens,t));break}case"text":{const e=r;n+=t.text(e.text);break}default:{const e='Token with "'+r.type+'" type was not found.';if(this.options.silent)return console.error(e),"";throw new Error(e)}}}return n}}class le{options;constructor(t){this.options=t||e.defaults}static passThroughHooks=new Set(["preprocess","postprocess","processAllTokens"]);preprocess(e){return e}postprocess(e){return e}processAllTokens(e){return e}}class oe{defaults={async:!1,breaks:!1,extensions:null,gfm:!0,hooks:null,pedantic:!1,renderer:null,silent:!1,tokenizer:null,walkTokens:null};options=this.setOptions;parse=this.#e(ne.lex,ie.parse);parseInline=this.#e(ne.lexInline,ie.parseInline);Parser=ie;Renderer=se;TextRenderer=re;Lexer=ne;Tokenizer=w;Hooks=le;constructor(...e){this.use(...e)}walkTokens(e,t){let n=[];for(const s of e)switch(n=n.concat(t.call(this,s)),s.type){case"table":{const e=s;for(const s of e.header)n=n.concat(this.walkTokens(s.tokens,t));for(const s of e.rows)for(const e of s)n=n.concat(this.walkTokens(e.tokens,t));break}case"list":{const e=s;n=n.concat(this.walkTokens(e.items,t));break}default:{const e=s;this.defaults.extensions?.childTokens?.[e.type]?this.defaults.extensions.childTokens[e.type].forEach((s=>{const r=e[s].flat(1/0);n=n.concat(this.walkTokens(r,t))})):e.tokens&&(n=n.concat(this.walkTokens(e.tokens,t)))}}return n}use(...e){const t=this.defaults.extensions||{renderers:{},childTokens:{}};return e.forEach((e=>{const n={...e};if(n.async=this.defaults.async||n.async||!1,e.extensions&&(e.extensions.forEach((e=>{if(!e.name)throw new Error("extension name required");if("renderer"in e){const n=t.renderers[e.name];t.renderers[e.name]=n?function(...t){let s=e.renderer.apply(this,t);return!1===s&&(s=n.apply(this,t)),s}:e.renderer}if("tokenizer"in e){if(!e.level||"block"!==e.level&&"inline"!==e.level)throw new Error("extension level must be 'block' or 'inline'");const n=t[e.level];n?n.unshift(e.tokenizer):t[e.level]=[e.tokenizer],e.start&&("block"===e.level?t.startBlock?t.startBlock.push(e.start):t.startBlock=[e.start]:"inline"===e.level&&(t.startInline?t.startInline.push(e.start):t.startInline=[e.start]))}"childTokens"in e&&e.childTokens&&(t.childTokens[e.name]=e.childTokens)})),n.extensions=t),e.renderer){const t=this.defaults.renderer||new se(this.defaults);for(const n in e.renderer){if(!(n in t))throw new Error(`renderer '${n}' does not exist`);if("options"===n)continue;const s=n,r=e.renderer[s],i=t[s];t[s]=(...e)=>{let n=r.apply(t,e);return!1===n&&(n=i.apply(t,e)),n||""}}n.renderer=t}if(e.tokenizer){const t=this.defaults.tokenizer||new w(this.defaults);for(const n in e.tokenizer){if(!(n in t))throw new Error(`tokenizer '${n}' does not exist`);if(["options","rules","lexer"].includes(n))continue;const s=n,r=e.tokenizer[s],i=t[s];t[s]=(...e)=>{let n=r.apply(t,e);return!1===n&&(n=i.apply(t,e)),n}}n.tokenizer=t}if(e.hooks){const t=this.defaults.hooks||new le;for(const n in e.hooks){if(!(n in t))throw new Error(`hook '${n}' does not exist`);if("options"===n)continue;const s=n,r=e.hooks[s],i=t[s];le.passThroughHooks.has(n)?t[s]=e=>{if(this.defaults.async)return Promise.resolve(r.call(t,e)).then((e=>i.call(t,e)));const n=r.call(t,e);return i.call(t,n)}:t[s]=(...e)=>{let n=r.apply(t,e);return!1===n&&(n=i.apply(t,e)),n}}n.hooks=t}if(e.walkTokens){const t=this.defaults.walkTokens,s=e.walkTokens;n.walkTokens=function(e){let n=[];return n.push(s.call(this,e)),t&&(n=n.concat(t.call(this,e))),n}}this.defaults={...this.defaults,...n}})),this}setOptions(e){return this.defaults={...this.defaults,...e},this}lexer(e,t){return ne.lex(e,t??this.defaults)}parser(e,t){return ie.parse(e,t??this.defaults)}#e(e,t){return(n,s)=>{const r={...s},i={...this.defaults,...r};!0===this.defaults.async&&!1===r.async&&(i.silent||console.warn("marked(): The async option was set to true by an extension. The async: false option sent to parse will be ignored."),i.async=!0);const l=this.#t(!!i.silent,!!i.async);if(null==n)return l(new Error("marked(): input parameter is undefined or null"));if("string"!=typeof n)return l(new Error("marked(): input parameter is of type "+Object.prototype.toString.call(n)+", string expected"));if(i.hooks&&(i.hooks.options=i),i.async)return Promise.resolve(i.hooks?i.hooks.preprocess(n):n).then((t=>e(t,i))).then((e=>i.hooks?i.hooks.processAllTokens(e):e)).then((e=>i.walkTokens?Promise.all(this.walkTokens(e,i.walkTokens)).then((()=>e)):e)).then((e=>t(e,i))).then((e=>i.hooks?i.hooks.postprocess(e):e)).catch(l);try{i.hooks&&(n=i.hooks.preprocess(n));let s=e(n,i);i.hooks&&(s=i.hooks.processAllTokens(s)),i.walkTokens&&this.walkTokens(s,i.walkTokens);let r=t(s,i);return i.hooks&&(r=i.hooks.postprocess(r)),r}catch(e){return l(e)}}}#t(e,t){return n=>{if(n.message+="\nPlease report this to https://github.com/markedjs/marked.",e){const e="<p>An error occurred:</p><pre>"+c(n.message+"",!0)+"</pre>";return t?Promise.resolve(e):e}if(t)return Promise.reject(n);throw n}}}const ae=new oe;function ce(e,t){return ae.parse(e,t)}ce.options=ce.setOptions=function(e){return ae.setOptions(e),ce.defaults=ae.defaults,n(ce.defaults),ce},ce.getDefaults=t,ce.defaults=e.defaults,ce.use=function(...e){return ae.use(...e),ce.defaults=ae.defaults,n(ce.defaults),ce},ce.walkTokens=function(e,t){return ae.walkTokens(e,t)},ce.parseInline=ae.parseInline,ce.Parser=ie,ce.parser=ie.parse,ce.Renderer=se,ce.TextRenderer=re,ce.Lexer=ne,ce.lexer=ne.lex,ce.Tokenizer=w,ce.Hooks=le,ce.parse=ce;const he=ce.options,pe=ce.setOptions,ue=ce.use,ke=ce.walkTokens,ge=ce.parseInline,fe=ce,de=ie.parse,xe=ne.lex;e.Hooks=le,e.Lexer=ne,e.Marked=oe,e.Parser=ie,e.Renderer=se,e.TextRenderer=re,e.Tokenizer=w,e.getDefaults=t,e.lexer=xe,e.marked=ce,e.options=he,e.parse=fe,e.parseInline=ge,e.parser=de,e.setOptions=pe,e.use=ue,e.walkTokens=ke}));
+
+</script>
+
+  <!-- App scripts -->
+  <script>
+/**
+ * storage.js — IndexedDB storage layer for MD Docs
+ * Manages documents, media files, and blob caching.
+ */
+class Storage {
+  constructor(dbName = 'MDDocsDB', version = 2) {
+    this.dbName = dbName;
+    this.version = version;
+    this.db = null;
+  }
+
+  async open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(this.dbName, this.version);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('documents')) {
+          const docStore = db.createObjectStore('documents', { keyPath: 'id' });
+          docStore.createIndex('updatedAt', 'updatedAt', { unique: false });
+          docStore.createIndex('title', 'title', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('media')) {
+          const mediaStore = db.createObjectStore('media', { keyPath: 'id' });
+          mediaStore.createIndex('createdAt', 'createdAt', { unique: false });
+          mediaStore.createIndex('mimeType', 'mimeType', { unique: false });
+        }
+      };
+      req.onsuccess = (e) => {
+        this.db = e.target.result;
+        resolve();
+      };
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  _getStore(name, mode = 'readonly') {
+    const tx = this.db.transaction(name, mode);
+    return tx.objectStore(name);
+  }
+
+  // ─── Document CRUD ─────────────────────────────
+
+  async getAllDocuments() {
+    const store = this._getStore('documents');
+    return new Promise((resolve, reject) => {
+      const req = store.index('updatedAt').openCursor(null, 'prev');
+      const docs = [];
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          docs.push(cursor.value);
+          cursor.continue();
+        } else {
+          resolve(docs);
+        }
+      };
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async getDocument(id) {
+    const store = this._getStore('documents');
+    return new Promise((resolve, reject) => {
+      const req = store.get(id);
+      req.onsuccess = (e) => resolve(e.target.result || null);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async saveDocument(doc) {
+    const now = Date.now();
+    if (!doc.id) doc.id = crypto.randomUUID();
+    doc.updatedAt = now;
+    if (!doc.createdAt) doc.createdAt = now;
+    const store = this._getStore('documents', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const req = store.put(doc);
+      req.onsuccess = () => resolve(doc.id);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async deleteDocument(id) {
+    const store = this._getStore('documents', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const req = store.delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  // ─── Media CRUD ────────────────────────────────
+
+  async saveMedia(media) {
+    if (!media.id) media.id = crypto.randomUUID();
+    media.createdAt = Date.now();
+    const store = this._getStore('media', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const req = store.put(media);
+      req.onsuccess = () => resolve(media.id);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async getMedia(id) {
+    const store = this._getStore('media');
+    return new Promise((resolve, reject) => {
+      const req = store.get(id);
+      req.onsuccess = (e) => resolve(e.target.result || null);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async getAllMedia() {
+    const store = this._getStore('media');
+    return new Promise((resolve, reject) => {
+      const req = store.index('createdAt').openCursor(null, 'prev');
+      const items = [];
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          items.push(cursor.value);
+          cursor.continue();
+        } else {
+          resolve(items);
+        }
+      };
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async deleteMedia(id) {
+    const store = this._getStore('media', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const req = store.delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  // ─── Helpers ───────────────────────────────────
+
+  /** Extract all media:// IDs from markdown content */
+  extractMediaIds(markdown) {
+    const refs = markdown.match(/media:\/\/([a-zA-Z0-9-]+)/g) || [];
+    return [...new Set(refs.map((r) => r.split('media://')[1]))];
+  }
+
+  /** Get media blobs and create blob URLs for a set of media IDs */
+  async resolveMediaBlobs(ids, cache) {
+    const result = {};
+    for (const id of ids) {
+      if (cache.has(id)) {
+        result[id] = cache.get(id).blobUrl;
+        continue;
+      }
+      const media = await this.getMedia(id);
+      if (media && media.data) {
+        const blobUrl = URL.createObjectURL(media.data);
+        cache.set(id, { blobUrl, blob: media.data });
+        result[id] = blobUrl;
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Replace media://ID references in markdown with blob URLs.
+   * Returns { html: string, cleanup: Function }
+   */
+  async renderContent(markdown, cache) {
+    const ids = this.extractMediaIds(markdown);
+    const blobMap = await this.resolveMediaBlobs(ids, cache);
+
+    let resolved = markdown;
+    for (const [id, url] of Object.entries(blobMap)) {
+      const re = new RegExp(`media://${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
+      resolved = resolved.replace(re, url);
+    }
+
+    return { resolved };
+  }
+
+  /** Clean up blob URLs no longer referenced */
+  cleanupCache(markdown, cache) {
+    const currentIds = new Set(this.extractMediaIds(markdown));
+    for (const [id, entry] of cache) {
+      if (!currentIds.has(id)) {
+        URL.revokeObjectURL(entry.blobUrl);
+        cache.delete(id);
+      }
+    }
+  }
+}
+
+</script>
+  <script>
+/**
+ * recorder.js — Browser audio recording via MediaRecorder API
+ */
+class AudioRecorder {
+  constructor() {
+    this.mediaRecorder = null;
+    this.stream = null;
+    this.chunks = [];
+    this.state = 'inactive'; // inactive | recording | paused
+    this.startTime = 0;
+    this.timerInterval = null;
+  }
+
+  /** Request mic access and create MediaRecorder */
+  async init() {
+    if (this.stream) return;
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+      ? 'audio/webm;codecs=opus'
+      : 'audio/webm';
+    this.mediaRecorder = new MediaRecorder(this.stream, { mimeType });
+    this.mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) this.chunks.push(e.data);
+    };
+  }
+
+  /** Start recording */
+  start() {
+    if (!this.mediaRecorder) throw new Error('Recorder not initialized');
+    this.chunks = [];
+    this.mediaRecorder.start(100); // collect data every 100ms
+    this.state = 'recording';
+    this.startTime = Date.now();
+  }
+
+  /** Stop recording and return audio blob */
+  stop() {
+    return new Promise((resolve, reject) => {
+      if (!this.mediaRecorder || this.state === 'inactive') {
+        reject(new Error('Not recording'));
+        return;
+      }
+      this.mediaRecorder.onstop = () => {
+        this.state = 'inactive';
+        this.stopTimer();
+        const blob = new Blob(this.chunks, { type: this.mediaRecorder.mimeType });
+        this.chunks = [];
+        resolve(blob);
+      };
+      this.mediaRecorder.stop();
+    });
+  }
+
+  /** Pause/resume */
+  pause() {
+    if (this.mediaRecorder.state === 'recording') {
+      this.mediaRecorder.pause();
+      this.state = 'paused';
+    } else if (this.mediaRecorder.state === 'paused') {
+      this.mediaRecorder.resume();
+      this.state = 'recording';
+    }
+  }
+
+  /** Clean up mic and resources */
+  cleanup() {
+    this.stopTimer();
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.stop();
+    }
+    if (this.stream) {
+      this.stream.getTracks().forEach((t) => t.stop());
+      this.stream = null;
+    }
+    this.mediaRecorder = null;
+    this.chunks = [];
+    this.state = 'inactive';
+  }
+
+  /** Get elapsed seconds */
+  get elapsed() {
+    if (!this.startTime) return 0;
+    return Math.floor((Date.now() - this.startTime) / 1000);
+  }
+
+  // ─── Timer ────────────────────────────────────
+
+  onTick() {} // override
+
+  startTimer() {
+    this.stopTimer();
+    this.timerInterval = setInterval(() => this.onTick?.(), 200);
+  }
+
+  stopTimer() {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+}
+
+</script>
+  <script>
+/**
+ * editor.js — Markdown editor with toolbar, live preview, and media support
+ */
+class Editor {
+  constructor(storage) {
+    this.storage = storage;
+    this.mediaBlobCache = new Map(); // id → { blobUrl, blob }
+    this.currentDocId = null;
+    this.savedContent = '';
+    this.saveTimeout = null;
+
+    // DOM refs
+    this.editorEl = document.getElementById('editor-pane');
+    this.previewEl = document.getElementById('preview-pane');
+    this.toolbar = document.getElementById('editor-toolbar');
+    this.statusBar = document.getElementById('status-bar');
+    this.saveStatus = document.getElementById('save-status');
+    this.docTitleStatus = document.getElementById('doc-title-status');
+
+    this._bindToolbar();
+    this._bindKeyboard();
+  }
+
+  // ─── Document Loading ─────────────────────────
+
+  loadDocument(doc) {
+    this.currentDocId = doc.id;
+    this.editorEl.value = doc.content || '';
+    this.savedContent = doc.content || '';
+    this.docTitleStatus.textContent = doc.title || 'Untitled';
+    this.updatePreview();
+    this.setSaveStatus('saved');
+  }
+
+  clearEditor() {
+    this.currentDocId = null;
+    this.editorEl.value = '';
+    this.savedContent = '';
+    this.docTitleStatus.textContent = 'Untitled';
+    this.previewEl.innerHTML = '';
+    this.setSaveStatus('');
+  }
+
+  get currentContent() {
+    return this.editorEl.value;
+  }
+
+  // ─── Preview ──────────────────────────────────
+
+  async updatePreview() {
+    const markdown = this.currentContent;
+    this.storage.cleanupCache(markdown, this.mediaBlobCache);
+
+    try {
+      const { resolved } = await this.storage.renderContent(markdown, this.mediaBlobCache);
+      let html = '';
+      if (typeof marked !== 'undefined' && marked.parse) {
+        html = marked.parse(resolved, {
+          breaks: true,
+          gfm: true,
+        });
+      } else {
+        html = '<p><em>Markdown parser not loaded. Plain text:</em></p><pre>' + this._escapeHtml(resolved) + '</pre>';
+      }
+      this.previewEl.innerHTML = html;
+    } catch (err) {
+      console.error('Render error:', err);
+      this.previewEl.innerHTML = '<p style="color:var(--danger)">⚠️ Render error: ' + this._escapeHtml(err.message) + '</p>';
+    }
+  }
+
+  // ─── Save ─────────────────────────────────────
+
+  scheduleSave(docMeta) {
+    clearTimeout(this.saveTimeout);
+    this.saveTimeout = setTimeout(() => this._doSave(docMeta), 500);
+  }
+
+  async _doSave({ id, title }) {
+    const content = this.currentContent;
+    if (content === this.savedContent) {
+      this.setSaveStatus('saved');
+      return id;
+    }
+    this.setSaveStatus('saving...');
+    const nowId = await this.storage.saveDocument({
+      id: id || this.currentDocId || undefined,
+      title: title || 'Untitled',
+      content,
+    });
+    this.currentDocId = nowId;
+    this.savedContent = content;
+    this.setSaveStatus('saved');
+    return nowId;
+  }
+
+  async forceSave(docMeta) {
+    clearTimeout(this.saveTimeout);
+    return this._doSave(docMeta);
+  }
+
+  setSaveStatus(text) {
+    this.saveStatus.textContent = text;
+  }
+
+  // ─── Text Insertion (at cursor) ───────────────
+
+  insertAtCursor(text) {
+    const ta = this.editorEl;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const before = ta.value.substring(0, start);
+    const after = ta.value.substring(end);
+    ta.value = before + text + after;
+    const newPos = start + text.length;
+    ta.selectionStart = ta.selectionEnd = newPos;
+    ta.focus();
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  wrapSelection(before, after) {
+    const ta = this.editorEl;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.substring(start, end);
+    const text = selected ? before + selected + after : before + after;
+    const beforeText = ta.value.substring(0, start);
+    const afterText = ta.value.substring(end);
+    ta.value = beforeText + text + afterText;
+    const newStart = start + before.length;
+    const newEnd = selected ? start + before.length + selected.length : newStart;
+    ta.selectionStart = newStart;
+    ta.selectionEnd = newEnd;
+    ta.focus();
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // ─── Media Insertion ──────────────────────────
+
+  async insertMediaFromFile(file, mimeCategory, options = {}) {
+    const { name } = options;
+    const MAX_SIZES = { image: 10 * 1024 * 1024, video: 100 * 1024 * 1024, audio: 50 * 1024 * 1024 };
+    const maxSize = MAX_SIZES[mimeCategory] || MAX_SIZES.audio;
+
+    if (file.size > maxSize) {
+      const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+      const limit = (maxSize / 1024 / 1024).toFixed(0);
+      alert(`File too large (${sizeMB}MB). Max: ${limit}MB`);
+      return false;
+    }
+
+    const media = {
+      name: name || file.name,
+      type: mimeCategory,
+      mimeType: file.type,
+      data: file,
+      size: file.size,
+    };
+
+    const id = await this.storage.saveMedia(media);
+
+    let insertText;
+    switch (mimeCategory) {
+      case 'image':
+        insertText = `![${media.name}](media://${id})`;
+        break;
+      case 'video':
+        insertText = `\n<video src="media://${id}" controls></video>\n`;
+        break;
+      case 'audio':
+        insertText = `\n<audio src="media://${id}" controls></audio>\n`;
+        break;
+      default:
+        insertText = `[${media.name}](media://${id})`;
+    }
+
+    this.insertAtCursor(insertText);
+    this.updatePreview();
+    return true;
+  }
+
+  // ─── Toolbar ──────────────────────────────────
+
+  _bindToolbar() {
+    const safeClick = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', fn);
+      else console.warn('Element #' + id + ' not found');
+    };
+
+    const cmd = (action) => this.toolbar.querySelector(`[data-cmd="${action}"]`);
+
+    const actions = {
+      bold: () => this.wrapSelection('**', '**'),
+      italic: () => this.wrapSelection('*', '*'),
+      strikethrough: () => this.wrapSelection('~~', '~~'),
+      h1: () => this.wrapSelection('# ', ''),
+      h2: () => this.wrapSelection('## ', ''),
+      h3: () => this.wrapSelection('### ', ''),
+      ul: () => this.wrapSelection('- ', ''),
+      ol: () => this.wrapSelection('1. ', ''),
+      quote: () => this.wrapSelection('> ', ''),
+      code: () => {
+        const ta = this.editorEl;
+        const sel = ta.value.substring(ta.selectionStart, ta.selectionEnd);
+        if (sel.includes('\n')) {
+          this.wrapSelection('```\n', '\n```');
+        } else {
+          this.wrapSelection('`', '`');
+        }
+      },
+      hr: () => this.insertAtCursor('\n---\n'),
+      link: async () => {
+        const url = prompt('Link URL:');
+        if (url) this.wrapSelection('[', `](${url})`);
+      },
+    };
+
+    // Text formatting toolbar clicks
+    this.toolbar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cmd]');
+      if (!btn) return;
+      const action = btn.dataset.cmd;
+      if (actions[action]) {
+        actions[action]();
+        btn.blur();
+      }
+    });
+
+    // Media insertion (with null guards)
+    safeClick('insert-image', () => this._openFileDialog('image/*', 'image'));
+    safeClick('insert-video', () => this._openFileDialog('video/*', 'video'));
+    safeClick('insert-audio', () => this._openFileDialog('audio/*', 'audio'));
+    safeClick('record-audio', () => this._openRecorder());
+
+    // Editor input → auto-preview + autosave
+    this.editorEl.addEventListener('input', () => {
+      this.updatePreview();
+      this.setSaveStatus('unsaved');
+    });
+
+    // Export
+    document.getElementById('btn-export-md').addEventListener('click', () => this._exportMD());
+    document.getElementById('btn-export-html').addEventListener('click', () => this._exportHTML());
+
+    // Import
+    document.getElementById('btn-import').addEventListener('click', () => this._importMD());
+  }
+
+  _bindKeyboard() {
+    this.editorEl.addEventListener('keydown', (e) => {
+      // Ctrl/Cmd + S → save
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        document.getElementById('btn-save')?.click();
+      }
+    });
+  }
+
+  // ─── File Dialog ──────────────────────────────
+
+  _openFileDialog(accept, category) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await this.insertMediaFromFile(file, category);
+    };
+    input.click();
+  }
+
+  // ─── Recorder ─────────────────────────────────
+
+  async _openRecorder() {
+    const modal = document.getElementById('recorder-modal');
+    const statusEl = document.getElementById('recorder-status');
+    const timerEl = document.getElementById('recorder-timer');
+    const startBtn = document.getElementById('recorder-start');
+    const stopBtn = document.getElementById('recorder-stop');
+    const preview = document.getElementById('recorder-preview');
+    const audioPreview = preview.querySelector('audio');
+    const insertBtn = document.getElementById('recorder-insert');
+    const closeBtn = document.getElementById('recorder-close');
+
+    const reset = () => {
+      statusEl.textContent = 'Click Start to begin recording';
+      timerEl.textContent = '00:00';
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      preview.classList.add('hidden');
+      audioPreview.src = '';
+    };
+    reset();
+
+    const recorder = new AudioRecorder();
+    modal.classList.remove('hidden');
+
+    startBtn.onclick = async () => {
+      try {
+        await recorder.init();
+        recorder.start();
+        recorder.startTimer();
+        recorder.onTick = () => {
+          const sec = recorder.elapsed;
+          timerEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        };
+        statusEl.textContent = '🔴 Recording...';
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+      } catch (err) {
+        statusEl.textContent = '❌ Microphone access denied';
+        console.error(err);
+      }
+    };
+
+    stopBtn.onclick = async () => {
+      try {
+        const blob = await recorder.stop();
+        recorder.stopTimer();
+        statusEl.textContent = '✅ Recording complete';
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+
+        const url = URL.createObjectURL(blob);
+        audioPreview.src = url;
+        preview.classList.remove('hidden');
+
+        insertBtn.onclick = async () => {
+          const name = `Recording ${new Date().toLocaleTimeString()}`;
+          const media = { name, type: 'audio', mimeType: blob.type, data: blob, size: blob.size };
+          const id = await this.storage.saveMedia(media);
+          this.insertAtCursor(`\n<audio src="media://${id}" controls></audio>\n`);
+          URL.revokeObjectURL(url);
+          modal.classList.add('hidden');
+          recorder.cleanup();
+          this.updatePreview();
+        };
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = '❌ Error stopping recording';
+      }
+    };
+
+    const closeHandler = () => {
+      modal.classList.add('hidden');
+      recorder.cleanup();
+      URL.revokeObjectURL(audioPreview.src);
+    };
+    closeBtn.onclick = closeHandler;
+    modal.querySelector('.modal-close').onclick = closeHandler;
+  }
+
+  // ─── Export / Import ──────────────────────────
+
+  _exportMD() {
+    const content = this.currentContent;
+    const title = this.docTitleStatus.textContent || 'document';
+    this._download(content, `${title}.md`, 'text/markdown');
+  }
+
+  _exportHTML() {
+    const content = this.previewEl.innerHTML;
+    const title = this.docTitleStatus.textContent || 'document';
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${content}</body></html>`;
+    this._download(html, `${title}.html`, 'text/html');
+  }
+
+  _download(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  _importMD() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.md,.markdown,.txt';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const content = ev.target.result;
+        this.editorEl.value = content;
+        this.savedContent = '';
+        this.updatePreview();
+        this.setSaveStatus('unsaved');
+        this.docTitleStatus.textContent = file.name.replace(/\.(md|markdown|txt)$/i, '');
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  _escapeHtml(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+  }
+
+  // ─── Cleanup ──────────────────────────────────
+
+  destroy() {
+    clearTimeout(this.saveTimeout);
+    for (const [, entry] of this.mediaBlobCache) {
+      URL.revokeObjectURL(entry.blobUrl);
+    }
+    this.mediaBlobCache.clear();
+  }
+}
+
+</script>
+  <script>
+/**
+ * app.js — Main application controller for MD Docs
+ * Manages document list, sidebar, theme, and initialization.
+ */
+(async function main() {
+  try {
+  // ─── Init Storage ──────────────────────────────
+  const storage = new Storage();
+  await storage.open();
+
+  const editor = new Editor(storage);
+  let documents = [];
+  let currentDocId = null;
+  let docListDirty = false;
+
+  const sidebar = document.getElementById('sidebar');
+  const docListEl = document.getElementById('doc-list');
+  const newDocBtn = document.getElementById('new-doc');
+  const deleteDocBtn = document.getElementById('delete-doc');
+  const searchInput = document.getElementById('search-docs');
+  const sidebarToggle = document.getElementById('sidebar-toggle');
+  const themeToggle = document.getElementById('theme-toggle');
+  const viewToggle = document.getElementById('view-toggle');
+  const btnSave = document.getElementById('btn-save');
+  const previewPane = document.getElementById('preview-pane');
+  const editorPane = document.getElementById('editor-pane');
+
+  // ─── Document List ────────────────────────────
+
+  async function loadDocList(filter = '') {
+    documents = await storage.getAllDocuments();
+    if (filter) {
+      const lower = filter.toLowerCase();
+      documents = documents.filter((d) => d.title.toLowerCase().includes(lower));
+    }
+    renderDocList();
+  }
+
+  function renderDocList() {
+    docListEl.innerHTML = '';
+    if (documents.length === 0) {
+      docListEl.innerHTML = '<li class="doc-empty">No documents yet</li>';
+      return;
+    }
+    documents.forEach((doc) => {
+      const li = document.createElement('li');
+      li.className = 'doc-item' + (doc.id === currentDocId ? ' active' : '');
+      li.dataset.id = doc.id;
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'doc-title';
+      titleSpan.textContent = doc.title || 'Untitled';
+      titleSpan.title = doc.title || 'Untitled';
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'doc-date';
+      const d = new Date(doc.updatedAt);
+      dateSpan.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'doc-rename';
+      editBtn.textContent = '✏️';
+      editBtn.title = 'Rename';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        renameDoc(doc.id);
+      });
+
+      li.appendChild(titleSpan);
+      li.appendChild(dateSpan);
+      li.appendChild(editBtn);
+      li.addEventListener('click', () => selectDoc(doc.id));
+      docListEl.appendChild(li);
+    });
+  }
+
+  async function selectDoc(id) {
+    if (currentDocId && editor.currentContent !== editor.savedContent) {
+      const meta = documents.find((d) => d.id === currentDocId) || { id: currentDocId, title: 'Untitled' };
+      await editor.forceSave(meta);
+    }
+    currentDocId = id;
+    const doc = await storage.getDocument(id);
+    if (!doc) return;
+    editor.loadDocument(doc);
+    renderDocList();
+  }
+
+  async function renameDoc(id) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc) return;
+    const title = prompt('Document title:', doc.title || '');
+    if (title === null || title.trim() === '') return;
+    doc.title = title.trim();
+    await storage.saveDocument(doc);
+    if (id === currentDocId) {
+      editor.docTitleStatus.textContent = title;
+    }
+    await loadDocList(searchInput.value);
+  }
+
+  async function createNewDoc() {
+    if (currentDocId && editor.currentContent !== editor.savedContent) {
+      const meta = documents.find((d) => d.id === currentDocId) || { id: currentDocId, title: 'Untitled' };
+      await editor.forceSave(meta);
+    }
+    const id = await storage.saveDocument({ title: 'Untitled', content: '' });
+    currentDocId = id;
+    editor.clearEditor();
+    editor.currentDocId = id;
+    editor.loadDocument({ id, title: 'Untitled', content: '' });
+    await loadDocList(searchInput.value);
+  }
+
+  async function deleteCurrentDoc() {
+    if (!currentDocId) return;
+    const doc = documents.find((d) => d.id === currentDocId);
+    const name = doc?.title || 'Untitled';
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    await storage.deleteDocument(currentDocId);
+    editor.clearEditor();
+    currentDocId = null;
+    await loadDocList(searchInput.value);
+  }
+
+  // ─── Events ───────────────────────────────────
+
+  newDocBtn.addEventListener('click', createNewDoc);
+  deleteDocBtn.addEventListener('click', deleteCurrentDoc);
+
+  searchInput.addEventListener('input', (e) => {
+    loadDocList(e.target.value);
+  });
+
+  // Auto-save timer
+  setInterval(async () => {
+    if (currentDocId && editor.currentContent !== editor.savedContent) {
+      const meta = documents.find((d) => d.id === currentDocId) || { id: currentDocId, title: 'Untitled' };
+      await editor.forceSave(meta);
+    }
+  }, 30000);
+
+  btnSave.addEventListener('click', async () => {
+    if (!currentDocId) await createNewDoc();
+    const meta = documents.find((d) => d.id === currentDocId) || { id: currentDocId, title: 'Untitled' };
+    const id = await editor.forceSave(meta);
+    if (!currentDocId) {
+      currentDocId = id;
+      await loadDocList(searchInput.value);
+    }
+    editor.setSaveStatus('✅ Saved');
+  });
+
+  // ─── Sidebar Toggle ───────────────────────────
+
+  sidebarToggle.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+  });
+
+  // ─── Theme Toggle ─────────────────────────────
+
+  const savedTheme = localStorage.getItem('md-docs-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  themeToggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('md-docs-theme', next);
+    themeToggle.textContent = next === 'dark' ? '☀️' : '🌙';
+  });
+
+  // ─── View Toggle (Edit / Preview / Split) ─────
+
+  let viewMode = localStorage.getItem('md-docs-view') || 'split';
+  function setViewMode(mode) {
+    viewMode = mode;
+    localStorage.setItem('md-docs-view', mode);
+    editorPane.classList.remove('active', 'hidden');
+    previewPane.classList.remove('active', 'hidden');
+    if (mode === 'edit') {
+      editorPane.classList.add('active');
+      editorPane.classList.remove('hidden');
+      previewPane.classList.add('hidden');
+      viewToggle.textContent = '👁️ Preview';
+    } else if (mode === 'preview') {
+      previewPane.classList.add('active');
+      previewPane.classList.remove('hidden');
+      editorPane.classList.add('hidden');
+      viewToggle.textContent = '✏️ Edit';
+    } else {
+      editorPane.classList.add('active');
+      previewPane.classList.add('active');
+      viewToggle.textContent = '📐 Split';
+    }
+  }
+  setViewMode(viewMode);
+  viewToggle.addEventListener('click', () => {
+    const modes = ['split', 'edit', 'preview'];
+    const idx = (modes.indexOf(viewMode) + 1) % modes.length;
+    setViewMode(modes[idx]);
+  });
+
+  // ─── Responsive Sidebar ──────────────────────
+
+  function handleResize() {
+    if (window.innerWidth <= 768) {
+      sidebar.classList.add('collapsed');
+    }
+  }
+  window.addEventListener('resize', handleResize);
+  if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
+
+  // ─── Keyboard Shortcuts ───────────────────────
+
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+Shift+N → new doc
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'N') {
+      e.preventDefault();
+      createNewDoc();
+    }
+  });
+
+  // ─── Boot ─────────────────────────────────────
+
+  // Check if there's a default doc to load
+  await loadDocList();
+  if (documents.length > 0) {
+    // Load the most recent
+    await selectDoc(documents[0].id);
+  } else {
+    // Create a welcome doc
+    const welcomeContent = `# Welcome to MD Docs 🎉
+
+A rich markdown editor that lives entirely in your browser.
+
+## Features
+
+- **Markdown editing** with live preview
+- **Insert images, videos, and audio** — drag or click the toolbar
+- **Record audio** directly in the browser
+- **Auto-save** — never lose your work
+- **Theme** — toggle light/dark mode in the header
+
+## How to Use
+
+1. Click **+ New Document** to start fresh
+2. Use the **toolbar** above for formatting
+3. Click 📷 🎬 🎵 to insert media files
+4. Press 🎙️ to record audio
+5. All data is stored in your browser
+
+## Markdown Tips
+
+| Element | Syntax |
+|---------|--------|
+| Bold | \`**text**\` |
+| Italic | \`*text*\` |
+| Heading | \`# H1\` \`## H2\` |
+| Link | \`[text](url)\` |
+| Image | \`![alt](url)\` |
+| Code | \`\`\` \`code\` \`\`\` |
+
+---
+
+_Happy writing! ✍️_
+`;
+    const id = await storage.saveDocument({ title: 'Welcome', content: welcomeContent });
+    currentDocId = id;
+    editor.loadDocument({ id, title: 'Welcome', content: welcomeContent });
+    await loadDocList();
+  }
+
+  // ─── Show the app ───────────────────────────────
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+
+  console.log('📝 MD Docs ready!');
+  } catch (err) {
+    document.getElementById('loading').textContent = '⚠️ ' + err.message;
+    console.error('MD Docs init error:', err);
+  }
+})();
+
+</script>
+</body>
+</html>
